@@ -5,7 +5,7 @@ import { enterExamFullscreen } from '../api/fullscreen';
 import { attemptRoute } from '../api/attemptProgress';
 import ResumeCodeModal from '../components/ResumeCodeModal';
 import '../styles/home.css';
-
+ 
 export default function Home() {
   const [hasActiveTests, setHasActiveTests] = useState(false);
   const [examOpen, setExamOpen] = useState(true);
@@ -16,7 +16,7 @@ export default function Home() {
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeError, setResumeError] = useState('');
   const navigate = useNavigate();
-
+ 
   useEffect(() => {
     api.get('/tests/status')
       .then((res) => setExamOpen(res.data.exam_open !== false))
@@ -31,7 +31,7 @@ export default function Home() {
       })
       .catch(() => setLoadError('Could not load mock tests. Please check that the backend is running.'));
   }, []);
-
+ 
   async function handleStartClick() {
     if (!hasActiveTests || choosingTest || !examOpen) return;
     setChoosingTest(true);
@@ -45,7 +45,7 @@ export default function Home() {
       setChoosingTest(false);
     }
   }
-
+ 
   async function handleResume(code) {
     enterExamFullscreen();
     setResumeLoading(true);
@@ -59,7 +59,7 @@ export default function Home() {
       setResumeLoading(false);
     }
   }
-
+ 
   return (
     <div className="landing-screen">
       <nav className="landing-nav">
@@ -84,10 +84,10 @@ export default function Home() {
         </div>
         <a className="landing-nav-link" href="/admin/login">Admin login</a>
       </nav>
-
+ 
       <header className="landing-hero">
         <div className="landing-hero-blob" aria-hidden="true" />
-
+ 
         <div className="brand-eyebrow">AL-AZIZ ACADEMY MOCK TEST PLATFORM</div>
         <h1 className="landing-title">
           Prepare for the<br /><span className="landing-title-accent">IELTS MOCK EXAM</span>
@@ -97,7 +97,7 @@ export default function Home() {
           Get automatic scoring, AI-graded Writing feedback, and prepare with confidence
           for your official test day.
         </p>
-
+ 
         {!examOpen && (
           <div className="exam-closed-banner">
             <b>Mock tests are closed right now.</b> Please wait for the administrator to open them.
@@ -105,7 +105,7 @@ export default function Home() {
           </div>
         )}
         {loadError && examOpen && <div className="error-text" style={{ marginTop: 16 }}>{loadError}</div>}
-
+ 
         <div className="landing-hero-actions">
           <button className="hero-btn-primary" onClick={handleStartClick} disabled={!hasActiveTests || choosingTest || !examOpen}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -126,36 +126,6 @@ export default function Home() {
             Admin Login
           </a>
         </div>
-
-        <div className="landing-features">
-          <div className="landing-feature">
-            <div className="landing-feature-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15.5 14" />
-              </svg>
-            </div>
-            <div className="landing-feature-title">Real exam timing</div>
-            <div className="landing-feature-text">35 minutes for Listening; 60 minutes for Reading and Writing — exam-style timing.</div>
-          </div>
-          <div className="landing-feature">
-            <div className="landing-feature-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <div className="landing-feature-title">Instant scoring</div>
-            <div className="landing-feature-text">Listening and Reading are graded the moment you submit.</div>
-          </div>
-          <div className="landing-feature">
-            <div className="landing-feature-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" />
-              </svg>
-            </div>
-            <div className="landing-feature-title">AI-graded Writing</div>
-            <div className="landing-feature-text">Both tasks are assessed against real IELTS band descriptors.</div>
-          </div>
-        </div>
       </header>
       <ResumeCodeModal
         open={resumeOpen}
@@ -167,3 +137,4 @@ export default function Home() {
     </div>
   );
 }
+ 
