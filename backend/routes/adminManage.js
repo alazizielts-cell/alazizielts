@@ -4,15 +4,15 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../db/database');
 const { requireAdminAuth, requireSuperAdmin } = require('../middleware/auth');
 const { isExamOpen, setSetting } = require('../db/settings');
-
+ 
 const router = express.Router();
 const ROLES = ['super', 'staff'];
-
+ 
 // GET /api/admin/me -> who is logged in (every admin; the UI hides sections by role)
 router.get('/me', requireAdminAuth, (req, res) => {
   res.json({ id: req.admin.id, username: req.admin.username, role: req.admin.role });
 });
-
+ 
 // GET /api/admin/settings -> current switches (every admin can see them)
 router.get('/settings', requireAdminAuth, async (req, res) => {
   try {
@@ -22,7 +22,7 @@ router.get('/settings', requireAdminAuth, async (req, res) => {
     res.status(500).json({ error: 'Could not load settings.' });
   }
 });
-
+ 
 // PATCH /api/admin/settings { exam_open } -> open or close new mock starts
 router.patch('/settings', requireSuperAdmin, async (req, res) => {
   if (typeof req.body.exam_open !== 'boolean') return res.status(400).json({ error: 'exam_open must be true or false.' });
@@ -35,22 +35,22 @@ router.patch('/settings', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not save settings.' });
   }
 });
-
+ 
 // GET /api/admin/users -> all admin accounts
 router.get('/users', requireSuperAdmin, async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT id, username, role, created_at FROM admins ORDER BY id');
+    const { rows } = await pool.query('SELECT id, username, role, created_at FROM admins WHERE COALESCE(hidden, 0) = 0 ORDER BY id');
     res.json(rows.map((row) => ({ ...row, role: row.role || 'super', is_me: row.id === req.admin.id })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not load admin accounts.' });
   }
 });
-
+ 
 function validUsername(value) {
   return /^[A-Za-z0-9._-]{3,30}$/.test(value);
 }
-
+ 
 // POST /api/admin/users { username, password, role } -> new account
 router.post('/users', requireSuperAdmin, async (req, res) => {
   const username = String(req.body.username || '').trim();
@@ -68,12 +68,12 @@ router.post('/users', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not create the account.' });
   }
 });
-
+ 
 // PATCH /api/admin/users/:id { password?, role? } -> reset a password or change a role
 router.patch('/users/:id', requireSuperAdmin, async (req, res) => {
   const id = Number(req.params.id);
   try {
-    const { rows } = await pool.query('SELECT id, username, role FROM admins WHERE id = $1', [id]);
+    const { rows } = await pool.query('SELECT id, username, role FROM admins WHERE id = $1 AND COALESCE(hidden, 0) = 0', [id]);
     const target = rows[0];
     if (!target) return res.status(404).json({ error: 'Account not found.' });
     if (req.body.role !== undefined) {
@@ -92,13 +92,13 @@ router.patch('/users/:id', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not update the account.' });
   }
 });
-
+ 
 // DELETE /api/admin/users/:id -> remove an account (never your own)
 router.delete('/users/:id', requireSuperAdmin, async (req, res) => {
   const id = Number(req.params.id);
   if (id === req.admin.id) return res.status(400).json({ error: 'You cannot delete your own account.' });
   try {
-    const deleted = await pool.query('DELETE FROM admins WHERE id = $1', [id]);
+    const deleted = await pool.query('DELETE FROM admins WHERE id = $1 AND COALESCE(hidden, 0) = 0', [id]);
     if (!deleted.rowCount) return res.status(404).json({ error: 'Account not found.' });
     res.json({ success: true });
   } catch (err) {
@@ -106,5 +106,6 @@ router.delete('/users/:id', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not delete the account.' });
   }
 });
-
+ 
 module.exports = router;
+ 
