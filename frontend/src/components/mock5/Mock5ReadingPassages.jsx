@@ -9,7 +9,7 @@ function PassageShell({ number, title, children }) {
     </>
   );
 }
- 
+
 export function Mock5ReadingPassage1() {
   return (
     <PassageShell number={1} title="Save the Turtles">
@@ -23,7 +23,7 @@ export function Mock5ReadingPassage1() {
     </PassageShell>
   );
 }
- 
+
 export function Mock5ReadingPassage2() {
   return (
     <PassageShell number={2} title="Desertification">
@@ -39,7 +39,7 @@ export function Mock5ReadingPassage2() {
     </PassageShell>
   );
 }
- 
+
 export function Mock5ReadingPassage3() {
   return (
     <PassageShell number={3} title="The Ingenuity Gap">
@@ -58,4 +58,3 @@ export function Mock5ReadingPassage3() {
     </PassageShell>
   );
 }
- 

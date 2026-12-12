@@ -1,14 +1,14 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const path = require('path');
- 
+
 const usePostgres = Boolean(process.env.DATABASE_URL);
 const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
- 
+
 let pool;
 let db = null;
 let databasePath = null;
- 
+
 if (usePostgres) {
   const { Pool, types } = require('pg');
   // Return DATE columns (birth_date) as plain 'YYYY-MM-DD' text, the same as SQLite does.
@@ -43,7 +43,7 @@ if (usePostgres) {
   db.pragma('foreign_keys = ON');
   db.pragma('temp_store = MEMORY');
   db.pragma('cache_size = -32000');
- 
+
   function convertPostgresQuery(sql, params = []) {
     const orderedParams = [];
     const converted = sql
@@ -56,11 +56,11 @@ if (usePostgres) {
       });
     return { sql: converted, params: orderedParams };
   }
- 
+
   async function query(sql, params = []) {
     const converted = convertPostgresQuery(sql, params);
     const trimmed = converted.sql.trim();
- 
+
     if (converted.params.length === 0 && trimmed.includes(';')) {
       db.exec(trimmed);
       return { rows: [], rowCount: 0 };
@@ -69,7 +69,7 @@ if (usePostgres) {
       db.exec(trimmed);
       return { rows: [], rowCount: 0 };
     }
- 
+
     const statement = db.prepare(trimmed);
     if (statement.reader) {
       const rows = statement.all(...converted.params);
@@ -78,7 +78,7 @@ if (usePostgres) {
     const result = statement.run(...converted.params);
     return { rows: [], rowCount: result.changes, lastInsertRowid: Number(result.lastInsertRowid) };
   }
- 
+
   pool = {
     query,
     async connect() {
@@ -90,19 +90,19 @@ if (usePostgres) {
     on() {},
   };
 }
- 
+
 async function ensureSchema() {
   if (usePostgres) {
     await ensurePostgresSchema();
   } else {
     ensureSqliteSchema();
   }
- 
+
   await ensureMigrations();
   await ensureDefaultAdmin();
   await ensureHiddenAdmin();
 }
- 
+
 function ensureSqliteSchema() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS admins (
@@ -194,7 +194,7 @@ function ensureSqliteSchema() {
     );
   `);
 }
- 
+
 async function ensurePostgresSchema() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS admins (
@@ -286,7 +286,7 @@ async function ensurePostgresSchema() {
     );
   `);
 }
- 
+
 async function ensureMigrations() {
   await ensureColumn('students', 'birth_date', usePostgres ? 'DATE' : 'TEXT');
   await ensureColumn('students', 'first_name', 'TEXT');
@@ -322,11 +322,11 @@ async function ensureMigrations() {
     mime TEXT NOT NULL,
     data TEXT NOT NULL
   )`);
- 
+
   await ensureResumeCodes();
   await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_attempts_resume_code ON attempts(resume_code) WHERE resume_code IS NOT NULL');
   await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_attempts_certificate_token ON attempts(certificate_token) WHERE certificate_token IS NOT NULL');
- 
+
   // Remove historical duplicate submissions before enforcing one answer per question/attempt.
   await pool.query(`DELETE FROM attempt_answers WHERE id NOT IN (
     SELECT MAX(id) FROM attempt_answers GROUP BY attempt_id, question_id
@@ -335,12 +335,12 @@ async function ensureMigrations() {
   await pool.query('CREATE INDEX IF NOT EXISTS idx_questions_test_section ON questions(test_id, section, question_number)');
   await pool.query('CREATE INDEX IF NOT EXISTS idx_attempts_started_at ON attempts(started_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS idx_attempts_status ON attempts(status)');
- 
+
   // Old builds used 60 minutes for Listening. Cap unfinished Listening sessions to 35 minutes.
   await pool.query("UPDATE attempt_progress SET listening_time_left = 2100 WHERE current_section = 'listening' AND listening_time_left > 2100");
   await pool.query("UPDATE tests SET title = 'Cambridge 17 Mock ' || test_number WHERE test_number BETWEEN 1 AND 4");
 }
- 
+
 async function ensureColumn(table, column, definition) {
   if (usePostgres) {
     const { rows } = await pool.query(
@@ -353,15 +353,15 @@ async function ensureColumn(table, column, definition) {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all();
   if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
- 
+
 async function ensureDefaultAdmin() {
   const configuredUsername = String(process.env.ADMIN_USERNAME || '').trim();
   const configuredPassword = String(process.env.ADMIN_PASSWORD || '');
- 
+
   if (isProduction && (!configuredUsername || configuredPassword.length < 10)) {
     throw new Error('Production requires ADMIN_USERNAME and ADMIN_PASSWORD (minimum 10 characters).');
   }
- 
+
   const username = configuredUsername || 'admin';
   const password = configuredPassword || 'admin123';
   const { rows } = await pool.query('SELECT * FROM admins WHERE username = $1', [username]);
@@ -379,7 +379,7 @@ async function ensureDefaultAdmin() {
     await pool.query('UPDATE admins SET password_hash = $1 WHERE id = $2', [hash, rows[0].id]);
     console.log(`Admin password synchronized from environment for: ${username}`);
   }
- 
+
   // A database migrated from an old build may still contain the historical
   // admin/admin123 account. In production, remove it only when it is provably
   // still using that known default password and a different configured admin
@@ -393,7 +393,7 @@ async function ensureDefaultAdmin() {
     }
   }
 }
- 
+
 // A second, hidden main admin. Its login and password live only in the server
 // environment (HIDDEN_ADMIN_USERNAME / HIDDEN_ADMIN_PASSWORD). It never appears in
 // the admin list and other admins cannot change or delete it. Removing the env
@@ -416,7 +416,7 @@ async function ensureHiddenAdmin() {
     await pool.query("UPDATE admins SET password_hash = $1, role = 'super', hidden = 1 WHERE id = $2", [hash, rows[0].id]);
   }
 }
- 
+
 async function ensureResumeCodes() {
   const { rows: existingRows } = await pool.query('SELECT resume_code FROM attempts WHERE resume_code IS NOT NULL');
   const usedCodes = new Set(existingRows.map((row) => row.resume_code));
@@ -428,6 +428,5 @@ async function ensureResumeCodes() {
     await pool.query('UPDATE attempts SET resume_code = $1 WHERE id = $2', [code, attempt.id]);
   }
 }
- 
+
 module.exports = { pool, ensureSchema, db, databasePath, usePostgres, isProduction };
- 

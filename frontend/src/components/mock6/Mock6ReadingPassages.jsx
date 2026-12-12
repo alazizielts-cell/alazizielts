@@ -9,7 +9,7 @@ function PassageShell({ number, title, children }) {
     </>
   );
 }
- 
+
 export function Mock6ReadingPassage1() {
   return (
     <PassageShell number={1} title="The Concept of Childhood in Western Countries">
@@ -24,7 +24,7 @@ export function Mock6ReadingPassage1() {
     </PassageShell>
   );
 }
- 
+
 export function Mock6ReadingPassage2() {
   return (
     <PassageShell number={2} title="The Study of Chimpanzee Culture">
@@ -42,7 +42,7 @@ export function Mock6ReadingPassage2() {
     </PassageShell>
   );
 }
- 
+
 export function Mock6ReadingPassage3() {
   return (
     <PassageShell number={3} title="Texting the Television">
@@ -56,4 +56,3 @@ export function Mock6ReadingPassage3() {
     </PassageShell>
   );
 }
- 

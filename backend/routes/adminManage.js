@@ -4,15 +4,15 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../db/database');
 const { requireAdminAuth, requireSuperAdmin } = require('../middleware/auth');
 const { isExamOpen, setSetting } = require('../db/settings');
- 
+
 const router = express.Router();
 const ROLES = ['super', 'staff'];
- 
+
 // GET /api/admin/me -> who is logged in (every admin; the UI hides sections by role)
 router.get('/me', requireAdminAuth, (req, res) => {
   res.json({ id: req.admin.id, username: req.admin.username, role: req.admin.role });
 });
- 
+
 // GET /api/admin/settings -> current switches (every admin can see them)
 router.get('/settings', requireAdminAuth, async (req, res) => {
   try {
@@ -22,7 +22,7 @@ router.get('/settings', requireAdminAuth, async (req, res) => {
     res.status(500).json({ error: 'Could not load settings.' });
   }
 });
- 
+
 // PATCH /api/admin/settings { exam_open } -> open or close new mock starts
 router.patch('/settings', requireSuperAdmin, async (req, res) => {
   if (typeof req.body.exam_open !== 'boolean') return res.status(400).json({ error: 'exam_open must be true or false.' });
@@ -35,7 +35,7 @@ router.patch('/settings', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not save settings.' });
   }
 });
- 
+
 // GET /api/admin/users -> all admin accounts
 router.get('/users', requireSuperAdmin, async (req, res) => {
   try {
@@ -46,11 +46,11 @@ router.get('/users', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not load admin accounts.' });
   }
 });
- 
+
 function validUsername(value) {
   return /^[A-Za-z0-9._-]{3,30}$/.test(value);
 }
- 
+
 // POST /api/admin/users { username, password, role } -> new account
 router.post('/users', requireSuperAdmin, async (req, res) => {
   const username = String(req.body.username || '').trim();
@@ -68,7 +68,7 @@ router.post('/users', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not create the account.' });
   }
 });
- 
+
 // PATCH /api/admin/users/:id { password?, role? } -> reset a password or change a role
 router.patch('/users/:id', requireSuperAdmin, async (req, res) => {
   const id = Number(req.params.id);
@@ -92,7 +92,7 @@ router.patch('/users/:id', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not update the account.' });
   }
 });
- 
+
 // DELETE /api/admin/users/:id -> remove an account (never your own)
 router.delete('/users/:id', requireSuperAdmin, async (req, res) => {
   const id = Number(req.params.id);
@@ -106,6 +106,5 @@ router.delete('/users/:id', requireSuperAdmin, async (req, res) => {
     res.status(500).json({ error: 'Could not delete the account.' });
   }
 });
- 
+
 module.exports = router;
- 
