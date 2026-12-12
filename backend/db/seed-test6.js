@@ -1,12 +1,12 @@
 // Adds or completes Mock Test 6 (Listening + Reading answer keys; Writing prompts live in writingGrader.js).
 // A database that already holds Mock 6 keeps its active/hidden switch: turn it on in the admin panel.
 const { pool, ensureSchema } = require('./database');
-
+ 
 const TEST_NUMBER = 6;
 const TITLE = 'IELTS Mock 6';
 const AUDIO = '/uploads/IELTS_Test6_Full_Listening.mp3';
 const many = (...values) => JSON.stringify(values);
-
+ 
 const listeningQuestions = [
   [1, 'note', 'Location of school opposite the ___'],
   [2, 'note', 'Uniform: a ___ shirt'],
@@ -46,18 +46,18 @@ const listeningQuestions = [
   [39, 'note', 'maintain ___'],
   [40, 'note', 'monitoring surroundings through ___'],
 ];
-
+ 
 const listeningAnswers = {
   1: 'golf course', 2: 'blue', 3: many('12:40', '12.40', '12:40 pm', '12.40 pm', '12:40pm'),
   4: 'breakfast', 5: 'swimming', 6: 'piano', 7: 'Spanish', 8: 'Wednesday',
-  9: '15', 10: 'science',
+  9: many('10:15', '10.15', '10:15 am', '10.15 am', '10:15am'), 10: 'science',
   11: 'A', 12: 'C', 13: 'C', 14: 'B', 15: 'C', 16: 'F', 17: 'B', 18: 'A', 19: 'E', 20: 'D',
   21: 'A', 22: 'B', 23: 'B', 24: 'C', 25: 'A', 26: 'A',
   27: many('A', 'C'), 28: many('A', 'C'), 29: many('B', 'D'), 30: many('B', 'D'),
   31: 'smell', 32: 'birds', 33: 'clay', 34: 'soft', 35: 'variation',
   36: 'rocks', 37: 'teeth', 38: 'heads', 39: 'balance', 40: 'observation',
 };
-
+ 
 const readingQuestions = [
   [1, 'mcq_single', 'Aries: children did different types of work to adults in the Middle Ages'],
   [2, 'mcq_single', 'Working children in the Middle Ages were generally unloved'],
@@ -98,7 +98,7 @@ const readingQuestions = [
   [39, 'matching', 'built their own mobile operating applications'],
   [40, 'matching', 'easy to send messages in interactive TV'],
 ];
-
+ 
 const readingAnswers = {
   1: 'FALSE', 2: 'FALSE', 3: 'TRUE', 4: 'NOT GIVEN', 5: 'FALSE', 6: 'NOT GIVEN', 7: 'TRUE',
   8: many('history of childhood', 'the history of childhood', 'childhood history'),
@@ -117,7 +117,7 @@ const readingAnswers = {
   33: 'A', 34: 'D', 35: 'C',
   36: 'D', 37: 'E', 38: 'A', 39: 'C', 40: 'F',
 };
-
+ 
 async function seedTest6() {
   await ensureSchema();
   const { rows: existing } = await pool.query('SELECT id FROM tests WHERE test_number = $1', [TEST_NUMBER]);
@@ -131,13 +131,13 @@ async function seedTest6() {
   } else {
     await pool.query('UPDATE tests SET audio_path = $1 WHERE id = $2', [AUDIO, testId]);
   }
-
+ 
   const { rows: counts } = await pool.query(
     'SELECT section, COUNT(*) AS count FROM questions WHERE test_id = $1 GROUP BY section',
     [testId]
   );
   const sectionCounts = Object.fromEntries(counts.map((row) => [row.section, Number(row.count)]));
-
+ 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -178,10 +178,11 @@ async function seedTest6() {
   }
   console.log(`Mock Test 6 is ready, id=${testId}.`);
 }
-
+ 
 seedTest6()
   .then(() => process.exit(0))
   .catch((error) => {
     console.error('Mock Test 6 seed failed:', error);
     process.exit(1);
   });
+ 
