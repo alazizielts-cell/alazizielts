@@ -1,0 +1,46 @@
+AL-AZIZ IELTS — RAILWAY (backend + PostgreSQL) VA CLOUDFLARE (frontend) GA JOYLASH
+==================================================================================
+
+0. TAYYORGARLIK
+   - Loyihani GitHub'ga yuklang (bitta repo: ichida backend/ va frontend/ papkalari).
+   - backend/.env faylini GitHub'ga YUKLAMANG (u .gitignore'da bor).
+
+1. RAILWAY — POSTGRESQL
+   - railway.com -> New Project -> Deploy PostgreSQL.
+
+2. RAILWAY — BACKEND
+   - Shu projectda: New -> GitHub Repo -> repongizni tanlang.
+   - Service -> Settings -> Root Directory: backend
+     (backend/Dockerfile va backend/railway.json avtomatik ishlatiladi, Node 22.)
+   - Service -> Variables:
+       DATABASE_URL     = ${{Postgres.DATABASE_URL}}
+       ADMIN_USERNAME   = o'zingiz tanlagan login
+       ADMIN_PASSWORD   = kamida 10 belgi
+       JWT_SECRET       = kamida 32 belgili tasodifiy matn
+       OPENAI_API_KEY   = sk-... (Writing AI uchun)
+       FRONTEND_URL     = https://<cloudflare manzilingiz>   (3-qadamdan keyin yozasiz)
+       PUBLIC_APP_URL   = https://<cloudflare manzilingiz>   (sertifikat QR kodi uchun)
+   - Settings -> Networking -> Generate Domain. Manzil: https://xxxx.up.railway.app
+   - Tekshirish: https://xxxx.up.railway.app/api/health  ->  {"status":"ok",...}
+   - Birinchi ishga tushganda barcha mock testlar bazaga o'zi yoziladi.
+
+3. CLOUDFLARE — FRONTEND
+   - dash.cloudflare.com -> Workers & Pages -> Create -> Import a repository -> repongiz.
+   - Root directory:  frontend
+     Build command:   npm run build
+     Deploy command:  npx wrangler deploy
+   - Build variables:  VITE_API_URL = https://xxxx.up.railway.app   (oxirida / yo'q)
+   - Deploy. Manzil: https://al-aziz-ielts.<sizning-nomingiz>.workers.dev
+     (frontend/wrangler.jsonc dagi "name" ni o'zgartirsangiz, manzil ham o'zgaradi.)
+   - O'z domeningiz bo'lsa: Worker -> Settings -> Domains & Routes -> Add custom domain.
+
+4. OXIRGI BOG'LASH
+   - Railway Variables'da FRONTEND_URL va PUBLIC_APP_URL ga Cloudflare manzilini yozing
+     (ikkala manzil bo'lsa: https://a.workers.dev,https://mock.sizningdomen.uz).
+   - Railway backend o'zi qayta ishga tushadi.
+   - Saytni oching -> Admin Login -> Settings -> imtihonni oching.
+
+MUHIM
+   - VITE_API_URL ni o'zgartirsangiz, Cloudflare'da qayta deploy qiling (u build paytida yoziladi).
+   - DATABASE_URL bo'lmasa backend SQLite ishlatadi va Railway har deployda natijalarni O'CHIRADI.
+   - Sertifikat rasmlari ham PostgreSQL ichida saqlanadi, alohida disk kerak emas.

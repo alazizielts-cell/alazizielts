@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+.DS_Store
+.netlify/
+.railway/
+backend/db/ielts.db
+backend/db/ielts.db-wal
+backend/db/ielts.db-shm
+.wrangler/

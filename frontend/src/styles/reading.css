@@ -1,0 +1,301 @@
+.reading-screen{
+  height: 100vh;
+  display:flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.reading-body{
+  flex: 1;
+  display:flex;
+  min-height: 0; /* flex overflow fix */
+}
+
+/* ============ CHAP PANEL: PASSAGE MATNI ============ */
+.passage-panel{
+  width: 50%;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  background: var(--bg-panel);
+  padding: 32px 40px 60px 40px;
+}
+.passage-tag{
+  display:inline-block;
+  background: var(--text);
+  color: var(--bg-panel);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 5px;
+  margin-bottom: 24px;
+}
+.passage-heading{
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.passage-instruction{
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--text-dim);
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+.passage-title{
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+.passage-subtitle{
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--text-dim);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+.passage-text{
+  font-family: var(--serif);
+  font-size: 15.5px;
+  line-height: 1.85;
+  color: var(--text);
+}
+.passage-text p{ margin-bottom: 18px; }
+.passage-para-label{
+  font-weight: 700;
+  color: var(--accent);
+  margin-right: 8px;
+}
+.passage-columns{
+  column-count: 2;
+  column-gap: 32px;
+}
+.passage-columns p{ break-inside: avoid; }
+
+/* ============ O'NG PANEL: SAVOLLAR ============ */
+.questions-panel{
+  width: 50%;
+  overflow-y: auto;
+  padding: 32px 40px 100px 40px;
+}
+.questions-panel .part-header{ margin-bottom: 22px; padding-bottom: 16px; }
+.questions-panel .q-group{ margin-bottom: 18px; }
+
+.rc-instruction-box{
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-dim);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.rc-instruction-box b{ color: var(--accent); }
+
+.tfng-question{ margin-bottom: 20px; }
+.tfng-question:last-child{ margin-bottom: 0; }
+.tfng-q-text{ font-size: 14px; font-weight: 600; margin-bottom: 10px; line-height: 1.5; }
+.tfng-options{ display:flex; gap: 8px; flex-wrap: wrap; }
+.tfng-option{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family:inherit;
+  color:var(--text);
+  cursor: pointer;
+  transition: all .12s ease;
+  letter-spacing: 0.3px;
+}
+.tfng-option:hover{ border-color: var(--accent); background: var(--accent-soft); }
+.tfng-option.selected{ border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tfng-option .mcq-control{ width:16px; height:16px; }
+
+.word-bank{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.word-bank-item{
+  font-size: 12.5px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 10px;
+}
+.word-bank-item b{ color: var(--accent); font-family: var(--mono); margin-right: 4px; }
+
+.mock2-reading-notes{ border:1px solid var(--line); border-radius:12px; padding:16px; background:var(--bg-panel-2); }
+.mock2-reading-match{ align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); }
+.mock2-reading-match .match-num{ margin-top:3px; }
+.mock2-reading-match .match-label{ line-height:1.55; }
+.mock2-reading-match .match-select{ min-width:78px; }
+.mock2-sentence-completion .note-line{ margin-bottom:15px; line-height:1.8; }
+.mock2-sentence-completion .note-line>b{ margin-right:7px; color:var(--accent); }
+
+.mock3-reading-notes .note-line{ line-height:1.8; margin-bottom:8px; }
+.mock3-reading-notes .note-input{ min-width:120px; }
+.mock3-notes-sub{ margin-top:18px; }
+.mock3-reading-multi .q-group{ margin:0; }
+.mock3-sentence-completion .note-line{ padding:8px 0; }
+.mock3-reading-match .match-label{ padding-right:8px; }
+.mock3-bedrock-summary .word-bank{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+
+/* Mock Test 4 Reading */
+.mock4-reading-study{ overflow:hidden; }
+.mock4-study-row{ display:grid; grid-template-columns:130px minmax(0,1fr); border:1px solid var(--line); border-top:0; }
+.mock4-study-row:first-of-type{ border-top:1px solid var(--line); }
+.mock4-study-row > b{ padding:12px; border-right:1px solid var(--line); background:var(--bg-panel-2); }
+.mock4-study-row > span{ padding:12px; line-height:1.8; }
+.mock4-demographic-summary,.mock4-research-summary{ border:1px solid var(--line); border-radius:10px; padding:18px; }
+.mock4-demographic-summary p,.mock4-research-summary p{ line-height:1.9; }
+.mock4-reading-multi{ margin-top:32px; }
+.mock4-reading-match .match-label{ line-height:1.45; }
+
+@media (max-width:640px){
+  .mock3-bedrock-summary .word-bank{ grid-template-columns:1fr; }
+  .mock3-reading-notes .note-input{ min-width:84px; }
+  .mock4-study-row{ grid-template-columns:88px minmax(0,1fr); }
+  .mock4-study-row > b,.mock4-study-row > span{ padding:8px; }
+  .mock4-demographic-summary,.mock4-research-summary{ padding:12px 9px; }
+}
+
+@media (max-width: 900px){
+  .reading-body{ flex-direction: column; overflow-y: auto; }
+  .passage-panel, .questions-panel{ width: 100%; height: auto; overflow-y: visible; padding: 22px 18px 30px 18px; }
+  .passage-panel{ border-right: none; border-bottom: 1px solid var(--line); }
+}
+
+/* Barcha Reading testlari uchun bitta toza uslub */
+.reading-screen,
+.reading-body,
+.passage-panel,
+.questions-panel{ background:#fff; }
+.reading-screen{ width:100%; overflow-x:hidden; }
+.passage-panel,
+.questions-panel{ min-width:0; }
+.passage-panel{ border-right:1px solid var(--line); }
+.questions-panel .q-group{
+  padding:18px 0;
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  background:#fff;
+  box-shadow:none;
+}
+.rc-instruction-box{
+  padding:11px 0 11px 14px;
+  border:0;
+  border-left:3px solid var(--accent);
+  border-radius:0;
+  background:#fff;
+}
+.tfng-question{
+  padding:16px 0;
+  margin:0;
+  border-bottom:1px solid #E8EBF0;
+}
+.tfng-option{
+  min-height:40px;
+  padding:8px 14px;
+  border:1px solid #D6DCE6;
+  border-radius:10px;
+  background:#fff;
+}
+.tfng-option:hover{ border-color:#9EABC0; background:#fff; }
+.tfng-option.selected{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent);
+  box-shadow:0 0 0 1px var(--accent);
+}
+.word-bank{
+  padding:14px 0;
+  border-left:0;
+  border-right:0;
+}
+.word-bank-item{
+  border:1px solid #D6DCE6;
+  border-radius:10px;
+  background:#fff;
+}
+.mock2-reading-notes,
+.mock4-demographic-summary,
+.mock4-research-summary{
+  padding:16px 0;
+  border:0;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  background:#fff;
+}
+.mock4-study-row{
+  border-color:#DDE2EA;
+  background:#fff;
+}
+.mock4-study-row > b{
+  border-color:#DDE2EA;
+  background:#fff;
+}
+@media(max-width:900px){
+  .passage-panel{ border-right:0; }
+}
+
+.annotation-toolbar {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px;
+  border: 1px solid rgba(15, 23, 42, .14);
+  border-radius: 10px;
+  background: #111827;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .24);
+}
+.annotation-toolbar button {
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: #fff;
+  color: #111827;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+.annotation-toolbar button:disabled { opacity: .45; cursor: not-allowed; }
+.annotation-toolbar textarea {
+  width: 190px;
+  min-height: 58px;
+  resize: vertical;
+  border: 0;
+  border-radius: 7px;
+  padding: 8px;
+  font: inherit;
+}
+.ielts-highlight { background: #fde68a; color: inherit; padding: 0 1px; }
+.ielts-note {
+  background: linear-gradient(to top, rgba(59,130,246,.16) 0 45%, transparent 45% 100%);
+  border-bottom: 2px solid #3b82f6;
+  cursor: help;
+}

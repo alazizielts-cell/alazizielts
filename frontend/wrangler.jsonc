@@ -1,0 +1,14 @@
+// Cloudflare Workers (static assets) config for the frontend.
+// Cloudflare dashboard -> Workers & Pages -> Create -> Import a repository:
+//   Root directory: frontend   Build command: npm run build   Deploy command: npx wrangler deploy
+//   Build variable: VITE_API_URL = https://<your-railway-backend>.up.railway.app
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "al-aziz-ielts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // React Router: unknown paths like /admin/login get index.html instead of 404.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,25 @@
+AL-AZIZ IELTS MOCK PLATFORMASINI LOCALDA ISHGA TUSHIRISH
+========================================================
+
+1. ZIP faylni toliq oching.
+2. ielts-platform papkasiga kiring.
+3. START_LOCAL.bat faylini ikki marta bosing.
+4. Birinchi ishga tushishda kutubxonalar avtomatik ornatiladi.
+5. SQLite database va Cambridge 17 Mock 1-4 avtomatik yaratiladi.
+6. Sayt brauzerda http://localhost:5173 manzilida ochiladi.
+
+Local admin:
+Login: admin
+Parol: admin123
+
+MUHIM:
+- Kompyuterda Node.js 20 LTS yoki yangi versiyasi bolishi kerak.
+- Birinchi ishga tushishda internet kerak.
+- Server ishlayotgan PowerShell oynasini yopmang.
+- Serverni toxtatish uchun PowerShell oynasida Ctrl+C bosing.
+
+QOLDA ISHGA TUSHIRISH:
+npm install
+npm run dev
+
+Sayt: http://localhost:5173

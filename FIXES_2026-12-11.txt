@@ -1,0 +1,72 @@
+AL-AZIZ IELTS PLATFORM — TUZATISHLAR
+Sana: 2026-12-11
+
+1. Rate limit endi faqat XATO urinishlarni sanaydi (noto'g'ri recovery code / noto'g'ri admin parol).
+   Bitta Wi-Fi/IP ortidagi butun imtihon zali endi bir-birini bloklamaydi.
+2. Production'da "trust proxy" yoqildi (Railway). Har bir talaba o'z IP'si bo'yicha hisoblanadi.
+   Sozlash: TRUST_PROXY (standart: productionda 1; o'chirish uchun false).
+3. Rate-limit xotirasi har 5 daqiqada tozalanadi (xotira o'smaydi).
+4. Writing qayta yuborilmaydi: test tugagach takroriy submit insholarni o'zgartirmaydi va OpenAI'ni qayta chaqirmaydi.
+   Bir vaqtda ikki submit kelsa ham faqat bittasi bajariladi.
+5. Bo'lim tartibi serverda: Listeningsiz Reading, Readingsiz Writing topshirib bo'lmaydi.
+   Topshirilgan bo'limni qayta yuborish eski natijani qaytaradi, qayta baholamaydi.
+6. Vaqt serverda nazorat qilinadi: vaqtni hech qachon oshirib bo'lmaydi; sessiya jonli bo'lganda
+   brauzer taymerini to'xtatish qo'shimcha vaqt bermaydi. Brauzer yopiq bo'lganda vaqt avvalgidek to'xtab turadi.
+   Bo'limlar orasidagi o'tish ekrani keyingi bo'lim vaqtidan ayirilmaydi.
+7. Javob solishtirishda ortiqcha bo'shliqlar e'tiborga olinmaydi ("car   park" = "car park").
+8. FRONTEND_URL'da bir nechta domen (vergul bilan) yozish mumkin; productionda bo'sh bo'lsa ogohlantirish chiqadi.
+9. PostgreSQL: PGSSL_REJECT_UNAUTHORIZED=true bilan SSL sertifikatini tekshirish yoqiladi (Railway uchun kerak emas).
+10. Reading/Writing'da highlight qilingandan keyin passage/task almashtirilganda React xatosi chiqish xavfi bartaraf etildi.
+11. Test tugagach shu talabaning highlight/notes ma'lumotlari brauzerdan o'chiriladi (umumiy kompyuterlar uchun).
+12. ZIP ichida endi node_modules, ielts.db va .env yo'q. START_LOCAL.bat birinchi ishga tushishda hammasini o'zi yaratadi.
+13. Writing yuborishda kutish vaqti 30 soniyadan 120 soniyaga oshirildi (ko'p talaba bir vaqtda tugatganda AI baholash sekinlashishi mumkin).
+
+MOCK 5 (IELTS Mock 5) QO'SHILDI
+- Listening 1-40 (audio: backend/uploads/IELTS_Test5_Full_Listening.mp3), Reading 1-40 (Save the Turtles / Desertification / The Ingenuity Gap)
+  va Writing (Task 1: Avstraliyada yangi avtomobillar savdosi, Task 2: temir yo'l va yo'llar). Javob kalitlari bilan, faol holatda.
+- Writing Task 1 grafik raqamlari AI baholovchiga ham yuboriladi (u rasmni ko'rmaydi).
+- Yangi mock Reading/Writing'siz yoqilmaydi; o'chiq (tayyor bo'lmagan) mock serverni to'xtatmaydi.
+- Testlar nomi: Mock 1-4 "Cambridge 17 Mock N", Mock 5+ "IELTS Mock N" (frontend/src/api/mockTitle.js).
+
+MOCK 6 (IELTS Mock 6) — TO'LIQ
+- Listening 1-40 (audio: backend/uploads/IELTS_Test6_Full_Listening.mp3) va Writing (Task 1: Kanada chang'i kurortida qor chuqurligi, Task 2: qayta ishlash va qonunlar).
+- Reading 1-40: The Concept of Childhood in Western Countries (1-13), The Study of Chimpanzee Culture (14-27), Texting the Television (28-40).
+- Yangi bazada Mock 6 yoqilgan holda yaratiladi. Eski bazada u yashirin qolgan bo'lsa, admin paneldan yoqing.
+- Baholashdagi xato tuzatildi: faqat raqamdan iborat javob kaliti (masalan "15") avval hech qachon to'g'ri deb hisoblanmasdi.
+
+NATIJALAR VA ADMIN (2026-12-11, keyinroq)
+- Talaba test davomida va oxirida ball ko'rmaydi: "Javoblaringiz yuborildi" xabari chiqadi. Natijalar faqat admin sertifikatni chiqargandan keyin ko'rinadi. Serverdan ham ballar yuborilmaydi.
+- Qayta yoqish uchun: backend/.env ichida SHOW_SCORES_TO_STUDENTS=true.
+- Admin: talaba sahifasida (Results -> talaba) har bir Writing ustida Task savoli va so'zlar soni ko'rinadi. Mock nomi ro'yxatda va talaba sahifasi sarlavhasida bor.
+- Writing AI: Mock 1-4 uchun ham Task 1 rasmidagi ma'lumot (raqamlar, xarita tavsifi) AI'ga matn ko'rinishida beriladi. AI'ga so'zlar soni, 150/250 so'z chegarasi, mavzudan chetga chiqish va noto'g'ri raqamlar uchun ball tushirish qoidalari qo'shildi.
+- Writing: so'zlar soni endi matn oynasining tepasida, doim ko'rinib turadi.
+
+ADMIN PANEL (2026-12-11)
+- Results: qidiruv (ism, telefon, tiklash kodi, Candidate ID), mock va holat bo'yicha filtr (jarayonda, tugagan, Speaking kutmoqda, Writing baholanmagan, sertifikat chiqmagan).
+- Statistik kartalarni bosib filtrlash mumkin; "In progress now" — hozir test ishlayotganlar va qaysi bo'limda ekanligi (Listening/Reading/Writing).
+- Live (30s): ro'yxat har 30 soniyada o'zi yangilanadi (imtihon paytida kuzatish uchun).
+- Export CSV: ko'rinib turgan natijalarni Excel'da ochiladigan faylga yuklab olish.
+- Talaba sahifasi: o'qituvchi Writing Task 1/Task 2 bandini qo'lda qo'yishi yoki AI bilan qayta baholashi mumkin.
+- Talaba sahifasi: sinov yoki xato boshlangan urinishni o'chirish (tasdiq so'raladi).
+- Dizayn: jadval sarlavhasi va "Actions" ustuni yopishqoq, telefon ekraniga moslashgan, javob berilmagan savollarda "null" o'rniga "—".
+- Admin: chap menyu endi sahifa pastga aylantirilganda ham joyida turadi; sarlavha tepada qotib turadi.
+
+IMTIHON TUGMASI VA 2 XIL ADMIN (2026-12-11)
+- Settings -> "Exam access": yopiq bo'lsa hech kim yangi mock BOSHLAY OLMAYDI (bosh sahifada "Mock tests are closed" chiqadi, server ham rad etadi). Boshlab qo'ygan talabalar kodi bilan davom eta oladi. Holat chap menyuda doim ko'rinadi.
+- Rollar: Main admin (hammasi) va Viewer (faqat ko'radi: natijalar, tiklash kodlari, Writing matnlari, statistika, sertifikat yuklab olish). Viewer'da Mock Tests va Settings bo'limlari, baholash, Speaking, sertifikat chiqarish, o'chirish tugmalari yo'q; server ham ruxsat bermaydi.
+- Settings -> "Admin accounts": yangi akkaunt yaratish, parolni almashtirish, rolni o'zgartirish, o'chirish. ADMIN_USERNAME akkaunti doim Main admin.
+
+RAILWAY + CLOUDFLARE + POSTGRESQL + SERTIFIKAT RASMI (2026-12-12)
+- Qo'llanma: DEPLOY_RAILWAY_CLOUDFLARE.txt
+- Backend: backend/Dockerfile (Node 22) + railway.json (DOCKERFILE builder, /api/health). nixpacks.toml olib tashlandi.
+- Frontend: frontend/wrangler.jsonc (Cloudflare Workers, SPA rejimi), public/_headers (kesh). public/_redirects olib tashlandi (Cloudflare'da kerak emas; Netlify uchun netlify.toml qoldi).
+- PostgreSQL: haqiqiy PostgreSQL 16 bilan sinaldi (seed, testlar, Mock 6 40/40, rollar, sertifikat). Railway ichki tarmog'i (*.railway.internal) uchun SSL o'chiriladi. Tuzatildi: PostgreSQL'da sertifikatda "Date of Birth: Invalid Date" chiqardi.
+- Sertifikat rasmi: admin talaba sahifasida rasm yuklaydi/almashtiradi/o'chiradi; rasm brauzerda kichraytiriladi, PostgreSQL'da saqlanadi va Test Report Form'dagi CANDIDATE PHOTO joyiga chiqadi. Viewer faqat ko'radi.
+
+--- 2026-12-12: Writing AI navbati ---
+- Writing topshirilgach talaba kutmaydi: AI fonda baholaydi (bir necha soniya), natija admin panelga tushadi.
+- AI har bir task talabaga tushgan aynan o'sha savolga javob berganini tekshiradi ("On topic / Off topic"); mavzudan chetga chiqsa TA/TR 4 dan oshmaydi.
+- Har task uchun 4 mezon (TA/TR, CC, LR, GRA), feedback, asosiy xatolar va tuzatishlari, kuchli tomonlar va maslahatlar.
+- Xato bo'lsa (internet, OpenAI) har 60 soniyada avtomatik qayta urinadi (5 martagacha); admin "Retry AI" tugmasi bilan qo'lda ham qayta yuborishi mumkin.
+- Kalit yo'q bo'lsa Writing navbatda kutadi; kalit qo'shilib server qayta ishga tushganda avtomatik baholanadi.
+- Admin jadvalida holat: "AI grading…", "AI failed", ✎ = o'qituvchi qo'lda qo'ygan baho.

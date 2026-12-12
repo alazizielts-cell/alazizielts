@@ -1,0 +1,26 @@
+AL-AZIZ IELTS PLATFORM — FIXED BUILD
+Date: 2026-08-08
+
+Critical fixes:
+1. Listening timer = 35:00 everywhere, including old-progress cap.
+2. Fullscreen exam mode + exit/reload/back best-effort lockdown + fullscreen restore overlay.
+3. Student public API never returns correct_answer / answer key.
+4. Attempt progress/submit endpoints protected with long random access token.
+5. Recovery code generates a new attempt token on restore.
+6. Recovery code is visibly shown before Listening starts.
+7. Mock 1/2/3/4 Writing prompts are graded against their own correct prompt.
+8. Writing overall is calculated on server with Task1 + 2×Task2 weighting.
+9. IELTS Overall is only calculated after Listening + Reading + Writing + Speaking all exist.
+10. Duplicate submit answers use unique key + UPSERT.
+11. Local SQLite + Railway PostgreSQL via DATABASE_URL.
+12. Production admin credentials and JWT secret are mandatory; old default admin is removed safely.
+13. Admin Average Band denominator fixed.
+14. Reading Highlight / Notes / Clear added.
+15. Writing loading failure now has a clear Retry state.
+16. QR certificate verification opens the released PDF through a secure opaque token.
+17. Node engine normalized to 20.19+.
+18. Root start script added for Railway fallback.
+19. Student result page contains no answer-review/correct-answer key.
+
+Browser limitation:
+A normal website cannot permanently block Esc, Alt+Tab, Windows key, Task Manager, or OS-level browser termination. The app applies the strongest normal-browser best-effort lockdown; for absolute kiosk behavior also configure the computer/browser in kiosk mode.

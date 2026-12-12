@@ -1,0 +1,172 @@
+.text-annotation.annotation-highlight{
+  padding:0 1px;
+  border-radius:2px;
+  background:#FFE66D;
+  color:inherit;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+
+.text-annotation.annotation-note{
+  position:relative;
+  padding:0 1px;
+  border-bottom:2px solid #234EA5;
+  background:linear-gradient(to top, rgba(35,78,165,.10), transparent 62%);
+  cursor:help;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+
+.text-annotation.annotation-note::after{
+  content:attr(data-note);
+  position:absolute;
+  left:50%;
+  bottom:calc(100% + 9px);
+  z-index:3000;
+  width:max-content;
+  max-width:320px;
+  padding:9px 11px;
+  border:1px solid #CBD4E3;
+  border-radius:9px;
+  background:#172033;
+  color:#fff;
+  font-family:var(--sans);
+  font-size:12px;
+  font-style:normal;
+  font-weight:500;
+  line-height:1.45;
+  white-space:normal;
+  box-shadow:0 12px 30px rgba(16,24,40,.22);
+  opacity:0;
+  pointer-events:none;
+  transform:translate(-50%, 4px);
+  transition:opacity .14s ease, transform .14s ease;
+}
+
+.text-annotation.annotation-note:hover::after{
+  opacity:1;
+  transform:translate(-50%, 0);
+}
+
+.annotation-toolbar,
+.annotation-note-editor{
+  position:fixed;
+  z-index:10000;
+  transform:translate(-50%, -100%);
+  box-shadow:0 14px 36px rgba(15,23,42,.24);
+}
+
+.annotation-toolbar{
+  display:flex;
+  overflow:hidden;
+  border:1px solid #D0D7E2;
+  border-radius:10px;
+  background:#fff;
+}
+
+.annotation-toolbar button{
+  min-height:38px;
+  padding:0 13px;
+  border:0;
+  border-right:1px solid #E2E7EF;
+  background:#fff;
+  color:#172033;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.annotation-toolbar button:last-child{ border-right:0; }
+.annotation-toolbar button:hover{ background:#F3F6FB; }
+.annotation-toolbar .annotation-clear-btn{ color:#B3261E; }
+
+.annotation-note-editor{
+  width:min(320px, calc(100vw - 24px));
+  padding:14px;
+  border:1px solid #D0D7E2;
+  border-radius:12px;
+  background:#fff;
+}
+
+.annotation-note-editor label{
+  display:block;
+  margin-bottom:8px;
+  color:#172033;
+  font-size:12px;
+  font-weight:800;
+}
+
+.annotation-note-editor textarea{
+  width:100%;
+  min-height:84px;
+  resize:vertical;
+  padding:10px 11px;
+  border:1px solid #CBD4E3;
+  border-radius:8px;
+  outline:none;
+  color:#172033;
+  font:13px/1.45 var(--sans);
+}
+
+.annotation-note-editor textarea:focus{
+  border-color:#234EA5;
+  box-shadow:0 0 0 3px rgba(35,78,165,.12);
+}
+
+.annotation-note-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:10px;
+}
+
+.annotation-note-actions button{
+  min-height:34px;
+  padding:0 13px;
+  border:1px solid #234EA5;
+  border-radius:8px;
+  background:#234EA5;
+  color:#fff;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.annotation-note-actions button:disabled{ opacity:.45; cursor:not-allowed; }
+.annotation-note-actions .annotation-cancel-btn{
+  border-color:#D0D7E2;
+  background:#fff;
+  color:#475467;
+}
+
+@media(max-width:640px){
+  .annotation-toolbar button{ padding:0 10px; font-size:11px; }
+  .text-annotation.annotation-note::after{ max-width:250px; }
+}
+
+::highlight(ielts-user-highlight){
+  background:#FFE66D;
+  color:inherit;
+}
+
+::highlight(ielts-user-note){
+  background:rgba(35,78,165,.10);
+  text-decoration:underline 2px #234EA5;
+  text-underline-offset:3px;
+}
+
+.annotation-hover-note{
+  position:fixed;
+  z-index:9999;
+  max-width:320px;
+  padding:9px 11px;
+  border:1px solid #CBD4E3;
+  border-radius:9px;
+  background:#172033;
+  color:#fff;
+  font:500 12px/1.45 var(--sans);
+  white-space:normal;
+  box-shadow:0 12px 30px rgba(16,24,40,.22);
+  pointer-events:none;
+  transform:translate(12px, calc(-100% - 10px));
+}
