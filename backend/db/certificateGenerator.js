@@ -70,6 +70,8 @@ async function generateCertificatePdf({
   candidateId,
   photo,
   sex,
+  school,
+  className,
   reportNumber,
   verificationUrl,
 }) {
@@ -158,8 +160,8 @@ async function generateCertificatePdf({
       drawField(doc, left, rowY, 205, 'Date of Birth', formattedBirthDate, 28, { labelWidth: 78 });
       drawField(doc, left + 215, rowY, 91, 'Sex (M/F)', clean(sex), 28, { labelWidth: 54 });
       drawField(doc, left + 316, rowY, contentW - 316, 'Scheme Code', 'Private Candidate', 28, { labelWidth: 72, valueSize: 8.5 });
-      drawField(doc, left, rowY + 35, contentW, 'Country or Region of Origin', 'UZBEKISTAN', 29, { labelWidth: 130 });
-      drawField(doc, left, rowY + 70, contentW, 'Country of Nationality', 'UZBEKISTAN', 29, { labelWidth: 130 });
+      drawField(doc, left, rowY + 35, contentW, 'School', clean(school), 29, { labelWidth: 130 });
+      drawField(doc, left, rowY + 70, contentW, 'Class', clean(className), 29, { labelWidth: 130 });
       drawField(doc, left, rowY + 105, contentW, 'First Language', 'UZBEK', 29, { labelWidth: 130 });
 
       // Results
@@ -208,6 +210,34 @@ async function generateCertificatePdf({
         'AL-AZIZ ACADEMY IELTS MOCK TEST - This document is not an official IELTS certificate issued by Cambridge, British Council or IDP.',
         left, 776, { width: contentW, align: 'center' }
       );
+
+      // Social links (clickable), set via env CERT_INSTAGRAM_URL / CERT_TELEGRAM_URL
+      const socials = [
+        ['Instagram', String(process.env.CERT_INSTAGRAM_URL || 'https://www.instagram.com/alazizacademy/').trim()],
+        ['Telegram', String(process.env.CERT_TELEGRAM_URL || 'https://t.me/alaziz_academy').trim()],
+      ].filter(([, url]) => /^https:\/\//i.test(url));
+      if (socials.length) {
+        const handle = (url) => '@' + url.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop();
+        const parts = socials.map(([name, url]) => ({ label: `${name}: `, value: handle(url), url }));
+        const sep = '     |     ';
+        doc.font('Helvetica').fontSize(7.5);
+        const prefix = 'Follow AL-AZIZ ACADEMY:   ';
+        const widthOf = (t, f) => doc.font(f).widthOfString(t);
+        let total = widthOf(prefix, 'Helvetica');
+        parts.forEach((pt, i) => { total += widthOf(pt.label, 'Helvetica') + widthOf(pt.value, 'Helvetica-Bold') + (i < parts.length - 1 ? widthOf(sep, 'Helvetica') : 0); });
+        let x = left + (contentW - total) / 2;
+        const y = 796;
+        doc.fillColor(MUTED).font('Helvetica').text(prefix, x, y, { lineBreak: false }); x += widthOf(prefix, 'Helvetica');
+        parts.forEach((pt, i) => {
+          const w1 = widthOf(pt.label, 'Helvetica'); const w2 = widthOf(pt.value, 'Helvetica-Bold');
+          doc.fillColor(MUTED).font('Helvetica').text(pt.label, x, y, { lineBreak: false });
+          doc.fillColor('#1e4ba8').font('Helvetica-Bold').text(pt.value, x + w1, y, { lineBreak: false });
+          doc.moveTo(x + w1, y + 8.6).lineTo(x + w1 + w2, y + 8.6).lineWidth(0.5).stroke('#1e4ba8');
+          doc.link(x, y - 2, w1 + w2, 12, pt.url);
+          x += w1 + w2;
+          if (i < parts.length - 1) { doc.fillColor(MUTED).font('Helvetica').text(sep, x, y, { lineBreak: false }); x += widthOf(sep, 'Helvetica'); }
+        });
+      }
 
       doc.end();
     } catch (err) {

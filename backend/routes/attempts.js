@@ -143,6 +143,8 @@ async function buildCertificate(attempt) {
     candidateId: attempt.candidate_id,
     photo: photo ? photo.buffer : null,
     sex: attempt.sex,
+    school: attempt.school,
+    className: attempt.class_name,
     reportNumber: `ALZTRF-${String(attempt.id).padStart(7, '0')}`,
     verificationUrl: `${frontendUrl}/verify/${certificateToken}`,
   });
@@ -151,6 +153,8 @@ async function buildCertificate(attempt) {
 // POST /api/attempts/start -> start a new attempt for a student
 router.post('/start', async (req, res) => {
   const { first_name, family_name, full_name, birth_date, birth_year, phone, test_id } = req.body;
+  const cleanSchool = String(req.body.school || '').trim().slice(0, 80);
+  const cleanClass = String(req.body.class_name || '').trim().slice(0, 40);
   const cleanFirstName = String(first_name || '').trim();
   const cleanFamilyName = String(family_name || '').trim();
   const legacyFullName = String(full_name || '').trim();
@@ -160,6 +164,9 @@ router.post('/start', async (req, res) => {
 
   if (!displayName || !test_id) {
     return res.status(400).json({ error: 'First name, family name and test selection are required.' });
+  }
+  if (!cleanSchool || !cleanClass) {
+    return res.status(400).json({ error: 'Please enter your school and class.' });
   }
 
   try {
@@ -183,8 +190,8 @@ router.post('/start', async (req, res) => {
 
     const resumeCode = await generateResumeCode();
     const { rows: attemptRows } = await pool.query(
-      'INSERT INTO attempts (student_id, test_id, status, resume_code) VALUES ($1, $2, $3, $4) RETURNING id',
-      [studentId, test_id, 'in_progress', resumeCode]
+      'INSERT INTO attempts (student_id, test_id, status, resume_code, school, class_name) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
+      [studentId, test_id, 'in_progress', resumeCode, cleanSchool, cleanClass]
     );
     await getProgress(attemptRows[0].id);
     const accessToken = await issueAttemptAccessToken(attemptRows[0].id);
@@ -777,6 +784,8 @@ router.patch('/:id/candidate-details', requireSuperAdmin, async (req, res) => {
   const { id } = req.params;
   const candidateId = String(req.body.candidate_id || '').trim().toUpperCase();
   const sex = String(req.body.sex || '').trim().toUpperCase();
+  const school = String(req.body.school || '').trim().slice(0, 80);
+  const className = String(req.body.class_name || '').trim().slice(0, 40);
 
   if (!candidateId) {
     return res.status(400).json({ error: 'Candidate ID is required.' });
@@ -789,8 +798,8 @@ router.patch('/:id/candidate-details', requireSuperAdmin, async (req, res) => {
     const attempt = await getAttempt(id);
     if (!attempt) return res.status(404).json({ error: 'Attempt not found.' });
 
-    await pool.query('UPDATE attempts SET candidate_id = $1, sex = $2, certificate_released = 0 WHERE id = $3', [candidateId, sex, id]);
-    res.json({ success: true, candidate_id: candidateId, sex });
+    await pool.query('UPDATE attempts SET candidate_id = $1, sex = $2, school = $3, class_name = $4, certificate_released = 0 WHERE id = $5', [candidateId, sex, school || null, className || null, id]);
+    res.json({ success: true, candidate_id: candidateId, sex, school, class_name: className });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not save candidate details.' });

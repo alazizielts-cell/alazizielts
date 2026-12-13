@@ -17,6 +17,8 @@ export default function StartAttempt() {
   const [firstName, setFirstName] = useState('');
   const [familyName, setFamilyName] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [school, setSchool] = useState('');
+  const [className, setClassName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [startedAttempt, setStartedAttempt] = useState(null);
@@ -34,6 +36,14 @@ export default function StartAttempt() {
       setError('Please enter your date of birth.');
       return;
     }
+    if (!school.trim()) {
+      setError('Please enter your school.');
+      return;
+    }
+    if (!className.trim()) {
+      setError('Please enter your class.');
+      return;
+    }
 
     setError('');
     enterExamFullscreen();
@@ -43,6 +53,8 @@ export default function StartAttempt() {
         first_name: firstName.trim(),
         family_name: familyName.trim(),
         birth_date: birthDate,
+        school: school.trim(),
+        class_name: className.trim(),
         test_id: Number(testId),
       });
       storeAttemptSession(res.data.attempt_id, res.data.access_token, res.data.resume_code);
@@ -101,6 +113,28 @@ export default function StartAttempt() {
           onKeyDown={(e) => { if (e.key === 'Enter') handleStart(); }}
           min={minDate}
           max={maxDate}
+        />
+
+        <label className="form-label">School</label>
+        <input
+          className="form-input"
+          type="text"
+          value={school}
+          onChange={(e) => setSchool(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleStart(); }}
+          placeholder="e.g. School No. 12"
+          maxLength={80}
+        />
+
+        <label className="form-label">Class</label>
+        <input
+          className="form-input"
+          type="text"
+          value={className}
+          onChange={(e) => setClassName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleStart(); }}
+          placeholder="e.g. 7th grade"
+          maxLength={40}
         />
       </div>
 

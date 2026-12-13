@@ -301,6 +301,8 @@ async function ensureMigrations() {
   await ensureColumn('attempts', 'attempt_access_token_hash', 'TEXT');
   await ensureColumn('attempts', 'candidate_id', 'TEXT');
   await ensureColumn('attempts', 'sex', 'TEXT');
+  await ensureColumn('attempts', 'school', 'TEXT');
+  await ensureColumn('attempts', 'class_name', 'TEXT');
   // Admin roles: 'super' sees and changes everything, 'staff' only views results, codes and statistics.
   await ensureColumn('admins', 'role', "TEXT NOT NULL DEFAULT 'super'");
   // Hidden admin: configured only through env, never listed or editable in the admin panel.

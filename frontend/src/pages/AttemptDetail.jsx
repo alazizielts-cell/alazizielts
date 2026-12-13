@@ -115,6 +115,8 @@ export default function AttemptDetail() {
   const [error, setError] = useState('');
   const [candidateId, setCandidateId] = useState('');
   const [sex, setSex] = useState('');
+  const [school, setSchool] = useState('');
+  const [className, setClassName] = useState('');
   const [savingCandidate, setSavingCandidate] = useState(false);
   const [candidateMessage, setCandidateMessage] = useState('');
   const [certificateReleased, setCertificateReleased] = useState(false);
@@ -138,6 +140,8 @@ export default function AttemptDetail() {
         setData(res.data);
         setCandidateId(res.data.attempt.candidate_id || '');
         setSex(res.data.attempt.sex || '');
+        setSchool(res.data.attempt.school || '');
+        setClassName(res.data.attempt.class_name || '');
         setCertificateReleased(Boolean(res.data.attempt.certificate_released));
         setWritingDraft({
           task1: res.data.attempt.writing_task1_band != null ? String(Number(res.data.attempt.writing_task1_band)) : '',
@@ -187,11 +191,13 @@ export default function AttemptDetail() {
       const res = await api.patch(`/attempts/${attemptId}/candidate-details`, {
         candidate_id: candidateId,
         sex,
+        school,
+        class_name: className,
       }, { headers: { Authorization: `Bearer ${token}` } });
       setCandidateId(res.data.candidate_id);
       setData((current) => ({
         ...current,
-        attempt: { ...current.attempt, candidate_id: res.data.candidate_id, sex: res.data.sex, certificate_released: 0 },
+        attempt: { ...current.attempt, candidate_id: res.data.candidate_id, sex: res.data.sex, school: res.data.school, class_name: res.data.class_name, certificate_released: 0 },
       }));
       setCertificateReleased(false);
       setCandidateMessage('Candidate details saved.');
@@ -485,8 +491,12 @@ export default function AttemptDetail() {
             </select>
           </label>
           <label>
-            <span>Country of Nationality</span>
-            <input value="UZBEKISTAN" readOnly />
+            <span>School</span>
+            <input value={school} onChange={(e) => setSchool(e.target.value)} placeholder="e.g. School No. 12" maxLength={80} readOnly={!canEdit} />
+          </label>
+          <label>
+            <span>Class</span>
+            <input value={className} onChange={(e) => setClassName(e.target.value)} placeholder="e.g. 7th grade" maxLength={40} readOnly={!canEdit} />
           </label>
           <label>
             <span>First Language</span>
