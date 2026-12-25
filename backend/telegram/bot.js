@@ -3,7 +3,6 @@ const { pool } = require('../db/database');
 const { call, downloadFile, isConfigured, escapeHtml: esc, sleep } = require('./api');
 const bookings = require('../db/mockBookings');
 
-const { MIN_PHOTOS, MAX_PHOTOS } = bookings;
 const BTN = {
   register: "📝 Ro'yxatdan o'tish",
   book: '📅 Joy band qilish',
@@ -11,7 +10,6 @@ const BTN = {
   profile: "👤 Ma'lumotlarim",
   back: '⬅️ Orqaga',
   contact: '📱 Telegram raqamimni yuborish',
-  photosDone: '✅ Rasmlar tayyor',
 };
 
 const status = { running: false, username: null, error: null };
@@ -57,7 +55,7 @@ const STEPS = [
   { state: 'phone', ask: "6️⃣ <b>O'zingizning telefon raqamingizni</b> yozing.\n\nMasalan: 90 123 45 67", parse: parsePhone, invalid: PHONE_HINT },
   { state: 'phone_extra', ask: "7️⃣ <b>Qo'shimcha telefon raqam</b> yozing (ota-onangiz yoki yaqiningizniki).\n\nMasalan: 91 765 43 21", parse: parsePhone, invalid: PHONE_HINT },
   { state: 'telegram_phone', ask: '8️⃣ Endi <b>Telegram raqamingizni</b> yuboring.\n\nYozish shart emas, pastdagi tugmani bosing 👇' },
-  { state: 'photos', ask: `9️⃣ Sertifikat uchun <b>${MIN_PHOTOS}-${MAX_PHOTOS} ta rasmingizni</b> yuboring.\n\nYuzingiz aniq ko'rinsin, orqa fon oddiy va yorug' bo'lsin.` },
+  { state: 'photos', ask: "9️⃣ Sertifikat uchun <b>1 ta 3x4 rasmingizni</b> yuboring.\n\nYuzingiz aniq ko'rinsin, orqa fon oddiy va yorug' bo'lsin. Bu rasm sertifikatga qo'yiladi." },
 ];
 const stepIndex = (state) => STEPS.findIndex((step) => step.state === state);
 
@@ -69,11 +67,6 @@ async function setField(chatId, column, value) {
 async function branchNames() {
   const { rows } = await pool.query('SELECT id, name FROM bot_branches ORDER BY id');
   return rows;
-}
-
-async function photoCount(chatId) {
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM bot_photos WHERE chat_id = $1', [chatId]);
-  return Number(rows[0].count);
 }
 
 async function askStep(chatId, state) {
@@ -96,8 +89,6 @@ async function askStep(chatId, state) {
 }
 
 async function goToStep(chatId, state) {
-  // New photos replace the old set only when the person actually reaches this step.
-  if (state === 'photos') await pool.query('DELETE FROM bot_photos WHERE chat_id = $1', [chatId]);
   await setField(chatId, 'state', state);
   await askStep(chatId, state);
 }
@@ -116,7 +107,7 @@ function profileText(user) {
 }
 
 async function finishRegistration(chatId) {
-  // The state condition makes a double tap on the button harmless.
+  // The state condition makes a repeated photo harmless.
   const done = await pool.query(
     "UPDATE bot_users SET state = 'ready', registered_at = COALESCE(registered_at, $1) WHERE chat_id = $2 AND state = 'photos'",
     [bookings.now(), chatId]
@@ -128,41 +119,27 @@ async function finishRegistration(chatId) {
 }
 
 // ---------- Photos ----------
-const photoPrompts = new Map();
+const PHOTO_CROP_HELP = "Rasmni 3x4 qilish uchun: rasmni tanlang, yuborishdan oldin qirqish (✂️) belgisini bosing va <b>3:4</b> nisbatni tanlang.";
 
-// Albums arrive as separate messages, so answer once after the last one.
-function schedulePhotoPrompt(chatId) {
-  clearTimeout(photoPrompts.get(chatId));
-  photoPrompts.set(chatId, setTimeout(async () => {
-    photoPrompts.delete(chatId);
-    try {
-      const count = await photoCount(chatId);
-      if (count >= MAX_PHOTOS) return await finishRegistration(chatId);
-      if ((await getUser(chatId))?.state !== 'photos') return;
-      if (count >= MIN_PHOTOS) {
-        await send(chatId, `✅ ${count} ta rasm qabul qilindi. Yana ${MAX_PHOTOS - count} ta yuborishingiz yoki tugatishingiz mumkin.`,
-          keyboard([[{ text: BTN.photosDone }], [{ text: BTN.back }]]));
-      } else {
-        await send(chatId, `📷 ${count} ta rasm qabul qilindi. Yana kamida ${MIN_PHOTOS - count} ta rasm yuboring.`, WITH_BACK);
-      }
-    } catch (err) {
-      console.error('Telegram photo prompt failed:', err.message);
-    }
-  }, 1200));
+// 3 wide by 4 high, with a little room for hand-cropped pictures.
+function isThreeByFour({ width, height }) {
+  const ratio = width / height;
+  return ratio >= 0.7 && ratio <= 0.8;
 }
 
 async function savePhoto(chatId, sizes) {
-  if (await photoCount(chatId) < MAX_PHOTOS) {
-    // Sizes go from small to large; about 800px is plenty for the certificate and keeps the database small.
-    const size = [...sizes].reverse().find((item) => Math.max(item.width, item.height) <= 800) || sizes[0];
-    const buffer = await downloadFile(size.file_id);
-    await pool.query(
-      `INSERT INTO bot_photos (chat_id, file_unique_id, mime, data, created_at)
-       VALUES ($1, $2, 'image/jpeg', $3, $4) ON CONFLICT DO NOTHING`,
-      [chatId, size.file_unique_id, buffer.toString('base64'), bookings.now()]
-    );
+  if (!isThreeByFour(sizes[sizes.length - 1])) {
+    return send(chatId, `❌ Bu rasm 3x4 formatda emas. Tik (vertikal) 3x4 rasm yuboring.\n\n${PHOTO_CROP_HELP}`, WITH_BACK);
   }
-  schedulePhotoPrompt(chatId);
+  // Sizes go from small to large; about 800px is plenty for the certificate and keeps the database small.
+  const size = [...sizes].reverse().find((item) => Math.max(item.width, item.height) <= 800) || sizes[0];
+  const buffer = await downloadFile(size.file_id);
+  await pool.query('DELETE FROM bot_photos WHERE chat_id = $1', [chatId]);
+  await pool.query(
+    "INSERT INTO bot_photos (chat_id, file_unique_id, mime, data, created_at) VALUES ($1, $2, 'image/jpeg', $3, $4)",
+    [chatId, size.file_unique_id, buffer.toString('base64'), bookings.now()]
+  );
+  return finishRegistration(chatId);
 }
 
 // ---------- Booking ----------
@@ -294,8 +271,7 @@ async function handleMessage(message) {
     if (step.state === 'photos') {
       if (message.photo) return savePhoto(chatId, message.photo);
       if (message.document) return send(chatId, 'Rasmni fayl qilib emas, oddiy <b>rasm (foto)</b> qilib yuboring.');
-      if (text === BTN.photosDone && await photoCount(chatId) >= MIN_PHOTOS) return finishRegistration(chatId);
-      return schedulePhotoPrompt(chatId);
+      return askStep(chatId, 'photos');
     }
     if (step.state === 'telegram_phone') {
       if (!message.contact) return send(chatId, "Raqamni qo'lda yozmang, pastdagi <b>«Telegram raqamimni yuborish»</b> tugmasini bosing 👇",
@@ -319,6 +295,8 @@ async function handleMessage(message) {
   }
 
   // ----- Registered -----
+  // The rest of an album: its first photo has already finished the registration.
+  if (message.photo && message.media_group_id) return null;
   if (text === BTN.book) return showDates(chatId);
   if (text === BTN.mine) {
     const booking = await bookings.upcomingBooking(chatId);

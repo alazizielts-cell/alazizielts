@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import AdminLayout from '../components/AdminLayout';
+import CleanupCard from '../components/CleanupCard';
 import { authHeaders } from '../api/adminRole';
 import '../styles/admin.css';
 import '../styles/adminSettings.css';
@@ -200,6 +201,8 @@ export default function AdminSettings() {
         </form>
         <div className="settings-hint">The main admin from the server settings (ADMIN_USERNAME / ADMIN_PASSWORD) always stays a main admin; change its password there.</div>
       </section>
+
+      <CleanupCard onDone={(text) => { setMessage(text); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
     </AdminLayout>
   );
 }

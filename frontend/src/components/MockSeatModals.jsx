@@ -226,7 +226,7 @@ export function MessageModal({ sessions, session, person, onClose }) {
   );
 }
 
-export function PersonModal({ person, canEdit, onClose, onMessage, onFreeSeat }) {
+export function PersonModal({ person, canEdit, onClose, onMessage, onFreeSeat, onDelete }) {
   const [photoIds, setPhotoIds] = useState(null);
 
   useEffect(() => {
@@ -260,7 +260,7 @@ export function PersonModal({ person, canEdit, onClose, onMessage, onFreeSeat })
       <dl className="seats-details">
         {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      <div className="seats-label">Rasmlar (yuklab olish uchun bosing)</div>
+      <div className="seats-label">Rasm (yuklab olish uchun bosing)</div>
       <div className="seats-photos">
         {photoIds == null && <span className="seats-hint">Yuklanmoqda…</span>}
         {photoIds?.length === 0 && <span className="seats-hint">Rasm yo'q</span>}
@@ -272,6 +272,7 @@ export function PersonModal({ person, canEdit, onClose, onMessage, onFreeSeat })
         <div className="seats-inline">
           <button type="button" className="admin-tool-btn primary" onClick={onMessage}>Xabar yuborish</button>
           {person.booking_id && <button type="button" className="admin-tool-btn danger" onClick={onFreeSeat}>Joyni bekor qilish</button>}
+          <button type="button" className="admin-tool-btn danger" onClick={onDelete}>Ro'yxatdan o'chirish</button>
         </div>
       )}
     </Modal>

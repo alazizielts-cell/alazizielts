@@ -57,6 +57,7 @@
 .seats-hero .seats-actions{ align-self: center; justify-content: flex-end; gap: 4px; }
 .seats-hero .seats-actions button{ min-height: 40px; padding: 0 12px; border: none; border-radius: 10px; background: none; font-size: 13px; font-weight: 600; color: #dce6fa; cursor: pointer; }
 .seats-hero .seats-actions button:hover{ background: rgba(255,255,255,.14); color: #fff; }
+.seats-hero .seats-actions .cancel-day{ background: rgba(255,147,132,.2); color: #ffd2cb; }
 .seats-when h2{ font-family: var(--serif); font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; letter-spacing: -.5px; }
 .seats-when p{ margin-top: 8px; font-size: 15px; color: #d3dff7; }
 .seats-counts{ display: flex; justify-content: flex-end; gap: 32px; }
@@ -163,3 +164,14 @@
   .pc{ padding: 12px 10px 14px; }
   .seats-details{ grid-template-columns: 1fr; }
 }
+
+/* Bulk cleanup (Settings page) */
+.cleanup-list{ margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; }
+.cleanup-item{ display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 13px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.cleanup-item:last-child{ border-bottom: none; }
+.cleanup-item input{ width: 18px; height: 18px; accent-color: var(--danger); }
+.cleanup-item span{ font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.cleanup-item b{ display: block; font-size: 14px; color: var(--text); }
+.cleanup-item em{ font-style: normal; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.admin-tool-btn.cleanup-run{ background: var(--danger); border-color: var(--danger); color: #fff; }
+.cleanup-summary{ padding-left: 18px; font-size: 14px; line-height: 1.8; }

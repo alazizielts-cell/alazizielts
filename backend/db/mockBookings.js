@@ -2,8 +2,6 @@
 const { pool, usePostgres } = require('./database');
 
 const DEFAULT_CAPACITY = 20;
-const MIN_PHOTOS = 3;
-const MAX_PHOTOS = 4;
 // The academy works in Tashkent time (UTC+5, no daylight saving), wherever the server runs.
 const TIME_ZONE_OFFSET = '+05:00';
 
@@ -169,7 +167,7 @@ async function cancelBooking(bookingId, cancelledBy, chatId = null) {
 }
 
 module.exports = {
-  DEFAULT_CAPACITY, MIN_PHOTOS, MAX_PHOTOS,
+  DEFAULT_CAPACITY,
   now, formatDate, arrivalTime, isUpcoming, sessionStart,
   ensureBookingSchema, listSessions, getSession, bookableSessions, upcomingBooking, bookSeat, cancelBooking,
 };

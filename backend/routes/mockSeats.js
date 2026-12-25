@@ -80,24 +80,36 @@ router.patch('/sessions/:id', requireSuperAdmin, route(async (req, res) => {
   res.json(await bookings.getSession(session.id));
 }));
 
-// DELETE /sessions/:id -> cancels the exam; people who booked an upcoming one are told in Telegram
-router.delete('/sessions/:id', requireSuperAdmin, route(async (req, res) => {
-  const session = await bookings.getSession(Number(req.params.id));
-  if (!session) return fail(res, 404, 'Bu imtihon topilmadi.');
+// Cancels one exam time; people who booked an upcoming one are told in Telegram.
+async function cancelSession(session, adminName) {
   // Stop new bookings first, then collect who is affected.
   await pool.query("UPDATE mock_sessions SET status = 'cancelled' WHERE id = $1", [session.id]);
   const people = await sessionPeople(session.id);
   await pool.query("UPDATE mock_bookings SET status = 'cancelled', cancelled_at = $1, cancelled_by = 'admin' WHERE session_id = $2 AND status = 'booked'", [bookings.now(), session.id]);
-  let broadcastId = null;
-  if (people.length && session.upcoming && isConfigured()) {
-    broadcastId = await startBroadcast({
-      audience: `Bekor qilindi: ${bookings.formatDate(session.exam_date)}, ${session.start_time}`,
-      text: "Hurmatli {ism}! {sana} kuni soat {soat} dagi IELTS mock imtihoni bekor qilindi. Botdagi «Joy band qilish» tugmasi orqali boshqa vaqtni tanlang.",
-      people,
-      adminName: req.admin.username,
-    });
-  }
-  res.json({ success: true, notified: people.length, broadcast_id: broadcastId });
+  if (!people.length || !session.upcoming || !isConfigured()) return 0;
+  await startBroadcast({
+    audience: `Bekor qilindi: ${bookings.formatDate(session.exam_date)}, ${session.start_time}`,
+    text: "Hurmatli {ism}! {sana} kuni soat {soat} dagi IELTS mock imtihoni bekor qilindi. Botdagi «Joy band qilish» tugmasi orqali boshqa vaqtni tanlang.",
+    people,
+    adminName,
+  });
+  return people.length;
+}
+
+// DELETE /sessions/:id -> cancel one time
+router.delete('/sessions/:id', requireSuperAdmin, route(async (req, res) => {
+  const session = await bookings.getSession(Number(req.params.id));
+  if (!session) return fail(res, 404, 'Bu imtihon topilmadi.');
+  res.json({ success: true, notified: await cancelSession(session, req.admin.username) });
+}));
+
+// DELETE /days/:date -> cancel every time of one day
+router.delete('/days/:date', requireSuperAdmin, route(async (req, res) => {
+  const sessions = (await bookings.listSessions()).filter((session) => session.exam_date === req.params.date);
+  if (!sessions.length) return fail(res, 404, 'Bu kunda imtihon topilmadi.');
+  let notified = 0;
+  for (const session of sessions) notified += await cancelSession(session, req.admin.username);
+  res.json({ success: true, cancelled: sessions.length, notified });
 }));
 
 async function sessionPeople(sessionId) {
@@ -157,6 +169,13 @@ function matches(person, query) {
     person.phone, person.phone_extra, person.telegram_phone].map(normalize).join(' ');
   return words.every((word) => haystack.includes(word));
 }
+
+// DELETE /people/:chatId -> one registration with its photos and bookings
+router.delete('/people/:chatId', requireSuperAdmin, route(async (req, res) => {
+  const result = await pool.query('DELETE FROM bot_users WHERE chat_id = $1', [req.params.chatId]);
+  if (!result.rowCount) return fail(res, 404, 'Bu odam topilmadi.');
+  res.json({ success: true });
+}));
 
 // GET /people/:chatId/photos -> photo ids (the images come from /photos/:id)
 router.get('/people/:chatId/photos', requireAdminAuth, route(async (req, res) => {

@@ -107,4 +107,56 @@ router.delete('/users/:id', requireSuperAdmin, async (req, res) => {
   }
 });
 
+// ============ Bulk cleanup ============
+// Each target deletes one group; child rows (answers, photos, seats) go with it through ON DELETE CASCADE.
+const CLEANUP = {
+  bookings: ['DELETE FROM mock_bookings'],
+  sessions: ['DELETE FROM mock_sessions'],
+  people: ['DELETE FROM bot_users', 'DELETE FROM bot_broadcasts'],
+  students: ['DELETE FROM attempts', 'DELETE FROM students'],
+};
+const CLEANUP_WORD = 'TOZALASH';
+
+async function cleanupCounts() {
+  const count = async (sql) => Number((await pool.query(sql)).rows[0].count);
+  return {
+    bookings: await count("SELECT COUNT(*)::int AS count FROM mock_bookings WHERE status = 'booked'"),
+    sessions: await count("SELECT COUNT(*)::int AS count FROM mock_sessions WHERE status <> 'cancelled'"),
+    people: await count('SELECT COUNT(*)::int AS count FROM bot_users WHERE registered_at IS NOT NULL'),
+    students: await count('SELECT COUNT(*)::int AS count FROM attempts'),
+  };
+}
+
+// GET /api/admin/cleanup -> how much each target would delete
+router.get('/cleanup', requireSuperAdmin, async (req, res) => {
+  try {
+    res.json(await cleanupCounts());
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Ma'lumotlarni yuklab bo'lmadi." });
+  }
+});
+
+// POST /api/admin/cleanup { targets: [...], confirm: 'TOZALASH' } -> cannot be undone
+router.post('/cleanup', requireSuperAdmin, async (req, res) => {
+  const targets = Array.isArray(req.body.targets) ? [...new Set(req.body.targets)] : [];
+  if (!targets.length || !targets.every((target) => Object.hasOwn(CLEANUP, target))) return res.status(400).json({ error: 'Nimani tozalashni tanlang.' });
+  if (req.body.confirm !== CLEANUP_WORD) return res.status(400).json({ error: `Tasdiqlash uchun ${CLEANUP_WORD} deb yozing.` });
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    for (const target of targets) for (const sql of CLEANUP[target]) await client.query(sql);
+    await client.query('COMMIT');
+    console.log(`Cleanup by ${req.admin.username}: ${targets.join(', ')}`);
+    res.json(await cleanupCounts());
+  } catch (err) {
+    await client?.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: "Tozalab bo'lmadi. Hech narsa o'chirilmadi." });
+  } finally {
+    client?.release();
+  }
+});
+
 module.exports = router;

@@ -153,10 +153,22 @@ export default function AdminMockSeats() {
     change(() => api.patch(`/admin/mock/sessions/${session.id}`, { capacity: Number(value) }, { headers: authHeaders() }), "Kompyuterlar soni o'zgardi.");
   }
 
-  function removeSession() {
-    const warning = session.booked && session.upcoming ? ` ${session.booked} kishiga bekor qilingani haqida Telegram xabari boradi.` : '';
-    if (!window.confirm(`${dateLabel(session.exam_date)}, soat ${session.start_time} dagi imtihon o'chirilsinmi?${warning}`)) return;
-    change(() => api.delete(`/admin/mock/sessions/${session.id}`, { headers: authHeaders() }), "Imtihon o'chirildi.");
+  const cancelNotice = (data) => (data.notified ? `Bekor qilindi. ${data.notified} kishiga Telegram xabari yuborilyapti.` : 'Bekor qilindi.');
+
+  function confirmCancel(what, sessions) {
+    const people = sessions.filter((item) => item.upcoming).reduce((sum, item) => sum + item.booked, 0);
+    return window.confirm(`${what} bekor qilinsinmi?${people ? ` Joy band qilgan ${people} kishiga Telegramda xabar boradi.` : ''} Buni qaytarib bo'lmaydi.`);
+  }
+
+  function cancelTime() {
+    if (!confirmCancel(`${dateLabel(session.exam_date)}, soat ${session.start_time} dagi imtihon`, [session])) return;
+    change(() => api.delete(`/admin/mock/sessions/${session.id}`, { headers: authHeaders() }), cancelNotice);
+  }
+
+  function cancelDay() {
+    const times = currentDay.sessions.map((item) => item.start_time).join(', ');
+    if (!confirmCancel(`${dateLabel(currentDay.day)} kunidagi hamma imtihonlar (${times})`, currentDay.sessions)) return;
+    change(() => api.delete(`/admin/mock/days/${currentDay.day}`, { headers: authHeaders() }), cancelNotice);
   }
 
   function freeSeat(person) {
@@ -164,6 +176,12 @@ export default function AdminMockSeats() {
     setModal(null);
     change(() => api.delete(`/admin/mock/bookings/${person.booking_id}`, { headers: authHeaders() }),
       (data) => (data.notified ? "Joy bo'shatildi, odamga Telegramda xabar berildi." : "Joy bo'shatildi. Odamga Telegram xabari bormadi."));
+  }
+
+  function deletePerson(person) {
+    if (!window.confirm(`${person.last_name} ${person.first_name} ro'yxatdan butunlay o'chirilsinmi? Rasmi va band qilgan joyi ham o'chadi, unga xabar bormaydi.`)) return;
+    setModal(null);
+    change(() => api.delete(`/admin/mock/people/${person.chat_id}`, { headers: authHeaders() }), `${person.last_name} ${person.first_name} ro'yxatdan o'chirildi.`);
   }
 
   const loaded = seats && seats.session.id === currentId ? seats : null;
@@ -234,7 +252,8 @@ export default function AdminMockSeats() {
                   <div className="seats-actions">
                     {session.upcoming && <button type="button" onClick={toggleOpen}>{session.status === 'open' ? 'Botda yopish' : 'Botda ochish'}</button>}
                     {session.upcoming && <button type="button" onClick={changeCapacity}>Kompyuter soni</button>}
-                    <button type="button" onClick={removeSession}>O'chirish</button>
+                    {currentDay.sessions.length > 1 && <button type="button" onClick={cancelTime}>Soatni bekor qilish</button>}
+                    <button type="button" className="cancel-day" onClick={cancelDay}>Kunni bekor qilish</button>
                   </div>
                 )}
                 <div className="seats-when">
@@ -305,6 +324,7 @@ export default function AdminMockSeats() {
           onClose={() => setModal((current) => (current?.type === 'person' ? null : current))}
           onMessage={() => setModal({ type: 'message', person: modal.person })}
           onFreeSeat={() => freeSeat(modal.person)}
+          onDelete={() => deletePerson(modal.person)}
         />
       )}
     </AdminLayout>
