@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import AdminLayout from '../components/AdminLayout';
+import BotPhotoPicker from '../components/BotPhotoPicker';
 import { isSuperAdmin } from '../api/adminRole';
 import '../styles/admin.css';
+import '../styles/adminSettings.css';
 import '../styles/attemptDetail.css';
 
 function formatStudentAnswer(raw) {
@@ -240,10 +242,13 @@ export default function AttemptDetail() {
     });
   }
 
-  async function handlePhotoChange(event) {
+  function handlePhotoChange(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (file) savePhoto(file);
+  }
+
+  async function savePhoto(file) {
     setPhotoBusy(true);
     setPhotoMessage('');
     try {
@@ -462,6 +467,8 @@ export default function AttemptDetail() {
             {photoMessage && <div className="candidate-admin-message">{photoMessage}</div>}
           </div>
         </div>
+
+        {canEdit && <BotPhotoPicker attemptId={attemptId} busy={photoBusy} onPick={savePhoto} />}
 
         <div className="candidate-admin-grid">
           <label>

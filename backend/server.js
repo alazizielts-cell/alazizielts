@@ -4,6 +4,8 @@ const cors = require('cors');
 const path = require('path');
 const { ensureSchema, usePostgres, pool, isProduction } = require('./db/database');
 const { validateBuiltInTests } = require('./db/integrityCheck');
+const { ensureBookingSchema } = require('./db/mockBookings');
+const { startBot, stopBot } = require('./telegram/bot');
 
 const testsRouter = require('./routes/tests');
 const attemptsRouter = require('./routes/attempts');
@@ -54,6 +56,7 @@ app.use('/api/tests', testsRouter);
 app.use('/api/attempts', attemptsRouter);
 app.use('/api/admin', adminAuthRouter);
 app.use('/api/admin', require('./routes/adminManage'));
+app.use('/api/admin/mock', require('./routes/mockSeats'));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'AL-AZIZ IELTS Mock backend is running' });
@@ -65,17 +68,20 @@ app.use((err, req, res, next) => {
 });
 
 ensureSchema()
+  .then(ensureBookingSchema)
   .then(validateBuiltInTests)
   .then(() => {
     const server = app.listen(PORT, () => {
       console.log(`Backend running at http://localhost:${PORT} (${usePostgres ? 'PostgreSQL' : 'SQLite'})`);
       attemptsRouter.startWritingWorker();
+      startBot().catch((err) => console.error('Telegram bot stopped:', err.message));
       if (!process.env.OPENAI_API_KEY) console.warn('OPENAI_API_KEY is not set: Writing waits in the AI queue until a key is added.');
     });
     server.keepAliveTimeout = 65000;
     server.headersTimeout = 66000;
     server.requestTimeout = 120000;
     const shutdown = () => {
+      stopBot();
       server.close(() => pool.end().finally(() => process.exit(0)));
       setTimeout(() => process.exit(1), 10000).unref();
     };

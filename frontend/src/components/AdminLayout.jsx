@@ -17,6 +17,16 @@ const NAV_ITEMS = [
     ),
   },
   {
+    key: 'seats',
+    label: 'Mock joylar',
+    path: '/admin/seats',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4M9.5 10l1.8 1.8 3.4-3.6" />
+      </svg>
+    ),
+  },
+  {
     key: 'results',
     label: 'Results',
     path: '/admin/dashboard',
@@ -93,7 +103,7 @@ export default function AdminLayout({ children, title, subtitle, backTo }) {
   const isResultsActive = location.pathname.startsWith('/admin/dashboard') || location.pathname.startsWith('/admin/attempt');
   const isStatsActive = location.pathname.startsWith('/admin/stats');
   const isTestsActive = location.pathname.startsWith('/admin/tests');
-  const activeMap = { tests: isTestsActive, results: isResultsActive, stats: isStatsActive, settings: location.pathname.startsWith('/admin/settings') };
+  const activeMap = { seats: location.pathname.startsWith('/admin/seats'), tests: isTestsActive, results: isResultsActive, stats: isStatsActive, settings: location.pathname.startsWith('/admin/settings') };
   const visibleItems = NAV_ITEMS.filter((item) => !item.superOnly || role === 'super');
 
   return (

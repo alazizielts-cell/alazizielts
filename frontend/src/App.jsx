@@ -11,6 +11,7 @@ import AttemptDetail from './pages/AttemptDetail';
 import AdminStats from './pages/AdminStats';
 import AdminTests from './pages/AdminTests';
 import AdminSettings from './pages/AdminSettings';
+import AdminMockSeats from './pages/AdminMockSeats';
 import VerifyCertificate from './pages/VerifyCertificate';
 import PageTransition from './components/PageTransition';
 
@@ -30,6 +31,7 @@ function AnimatedRoutes() {
       <Route path="/admin/attempt/:attemptId" element={<PageTransition key={location.pathname}><AttemptDetail /></PageTransition>} />
       <Route path="/admin/stats" element={<PageTransition key={location.pathname}><AdminStats /></PageTransition>} />
       <Route path="/admin/tests" element={<PageTransition key={location.pathname}><AdminTests /></PageTransition>} />
+      <Route path="/admin/seats" element={<PageTransition key={location.pathname}><AdminMockSeats /></PageTransition>} />
       <Route path="/admin/settings" element={<PageTransition key={location.pathname}><AdminSettings /></PageTransition>} />
     </Routes>
   );

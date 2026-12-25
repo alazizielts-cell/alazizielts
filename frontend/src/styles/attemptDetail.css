@@ -337,3 +337,14 @@
 .ai-error-old{ color: var(--danger); text-decoration: line-through; }
 .ai-error-arrow{ color: var(--text-dim); }
 .ai-error-new{ color: var(--good); font-weight: 600; }
+
+/* ============ Photos from the Telegram bot ============ */
+.bot-photos{ margin-bottom: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-panel-2); font-size: 13px; }
+.bot-photos-head{ display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.bot-photos-head .settings-input{ flex: 0 1 260px; }
+.bot-photos-person{ margin-bottom: 12px; }
+.bot-photos-list{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.bot-photo{ width: 78px; height: 98px; padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; }
+.bot-photo img{ width: 100%; height: 100%; object-fit: cover; display: block; }
+.bot-photo:hover, .bot-photo:focus-visible{ border-color: var(--accent); }
+.bot-photo.busy{ opacity: .5; cursor: wait; }
