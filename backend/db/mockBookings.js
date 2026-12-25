@@ -1,5 +1,5 @@
 // Mock exam days, computer seats and people who registered through the Telegram bot.
-const { pool, usePostgres } = require('./database');
+const { pool, usePostgres, ensureColumn } = require('./database');
 
 const DEFAULT_CAPACITY = 20;
 // The academy works in Tashkent time (UTC+5, no daylight saving), wherever the server runs.
@@ -55,6 +55,9 @@ async function ensureBookingSchema() {
     registered_at TEXT,
     created_at TEXT NOT NULL
   )`);
+  // The bot used to ask for the age; now it asks for the date of birth ('YYYY-MM-DD').
+  await ensureColumn('bot_users', 'birth_date', 'TEXT');
+  await pool.query("UPDATE bot_users SET state = 'birth_date' WHERE state = 'age'");
   await pool.query(`CREATE TABLE IF NOT EXISTS bot_photos (
     id ${id},
     chat_id TEXT NOT NULL REFERENCES bot_users(chat_id) ON DELETE CASCADE,

@@ -29,9 +29,16 @@ function parseName(text) {
   return /^\p{L}[\p{L}\s'ʻʼ‘’`-]{1,39}$/u.test(value) ? value : null;
 }
 
-function parseAge(text) {
-  const value = /^\d{1,2}$/.test(text.trim()) ? Number(text) : 0;
-  return value >= 6 && value <= 90 ? value : null;
+// "15.03.2009" (also 15/03/2009, 15 3 2009 or 2009-03-15) -> "2009-03-15"
+function parseBirthDate(text) {
+  const parts = text.trim().split(/[.\/\-\s]+/).filter(Boolean);
+  if (parts.length !== 3 || !parts.every((part) => /^\d{1,4}$/.test(part))) return null;
+  const [day, month, year] = (parts[0].length === 4 ? [...parts].reverse() : parts).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  // Date rolls 31.02 over to March, so compare the parts back.
+  if (year < 1900 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  const age = (Date.now() - date.getTime()) / (365.25 * 86400000);
+  return age >= 6 && age <= 90 ? date.toISOString().slice(0, 10) : null;
 }
 
 function parsePhone(text) {
@@ -50,7 +57,7 @@ const STEPS = [
   { state: 'first_name', ask: '1️⃣ <b>Ismingizni</b> yozing.\n\nMasalan: Aziz', parse: parseName, invalid: 'Ismni faqat harflar bilan yozing. Masalan: Aziz' },
   { state: 'last_name', ask: '2️⃣ <b>Familiyangizni</b> yozing.\n\nMasalan: Karimov', parse: parseName, invalid: 'Familiyani faqat harflar bilan yozing. Masalan: Karimov' },
   { state: 'patronymic', ask: "3️⃣ <b>Otangizning ismini</b> (otchestvo) yozing.\n\nMasalan: Anvar o'g'li", parse: parseName, invalid: "Faqat harflar bilan yozing. Masalan: Anvar o'g'li" },
-  { state: 'age', ask: '4️⃣ <b>Yoshingizni</b> raqam bilan yozing.\n\nMasalan: 17', parse: parseAge, invalid: 'Yoshingizni raqam bilan yozing. Masalan: 17' },
+  { state: 'birth_date', ask: "4️⃣ <b>Tug'ilgan sanangizni</b> yozing: kun.oy.yil\n\nMasalan: 15.03.2009", parse: parseBirthDate, invalid: "Sana noto'g'ri. Kun, oy va yilni nuqta bilan yozing. Masalan: <b>15.03.2009</b>" },
   { state: 'branch', ask: '5️⃣ Qaysi <b>filialdan</b> kelyapsiz?' },
   { state: 'phone', ask: "6️⃣ <b>O'zingizning telefon raqamingizni</b> yozing.\n\nMasalan: 90 123 45 67", parse: parsePhone, invalid: PHONE_HINT },
   { state: 'phone_extra', ask: "7️⃣ <b>Qo'shimcha telefon raqam</b> yozing (ota-onangiz yoki yaqiningizniki).\n\nMasalan: 91 765 43 21", parse: parsePhone, invalid: PHONE_HINT },
@@ -98,7 +105,7 @@ const nextStep = (chatId, state) => goToStep(chatId, STEPS[stepIndex(state) + 1]
 function profileText(user) {
   return [
     `👤 <b>${esc(user.last_name)} ${esc(user.first_name)} ${esc(user.patronymic)}</b>`,
-    `Yosh: ${user.age}`,
+    user.birth_date ? `Tug'ilgan sana: ${user.birth_date.split('-').reverse().join('.')}` : `Yosh: ${user.age}`,
     `Filial: ${esc(user.branch)}`,
     `Telefon: ${esc(user.phone)}`,
     `Qo'shimcha: ${esc(user.phone_extra)}`,

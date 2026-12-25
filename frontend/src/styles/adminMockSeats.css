@@ -109,7 +109,8 @@
 .seats-hint{ font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
 
 /* People */
-.seats-search{ width: 100%; max-width: 440px; }
+.seats-people-bar{ display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.seats-search{ flex: 1 1 240px; max-width: 440px; }
 .seats-table-wrap{ overflow-x: auto; margin-top: 16px; }
 .seats-table{ width: 100%; border-collapse: collapse; font-size: 13px; }
 .seats-table th{ padding: 8px 12px; text-align: left; font-size: 12px; color: var(--text-dim); border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -175,3 +176,10 @@
 .cleanup-item em{ font-style: normal; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .admin-tool-btn.cleanup-run{ background: var(--danger); border-color: var(--danger); color: #fff; }
 .cleanup-summary{ padding-left: 18px; font-size: 14px; line-height: 1.8; }
+
+/* Message recipients */
+.seats-audience{ max-height: 232px; margin: 0 0 8px; overflow-y: auto; }
+.seats-audience .cleanup-item{ padding: 10px 14px; }
+.seats-audience .cleanup-item span{ margin: 0; font-weight: 500; color: var(--text); }
+.seats-audience .cleanup-item input{ width: 18px; accent-color: var(--accent); }
+.seats-audience-empty{ padding: 12px 14px; }

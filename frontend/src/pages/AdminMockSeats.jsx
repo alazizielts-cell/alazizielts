@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import AdminLayout from '../components/AdminLayout';
 import { AddDayModal, BranchesModal, MessageModal, PersonModal } from '../components/MockSeatModals';
+import { downloadPeople } from '../api/peopleExcel';
 import { authHeaders, isSuperAdmin } from '../api/adminRole';
-import { dateLabel, dateParts } from '../api/mockDates';
+import { birthLabel, dateLabel, dateParts } from '../api/mockDates';
 import '../styles/admin.css';
 import '../styles/adminSettings.css';
 import '../styles/adminMockSeats.css';
@@ -201,7 +202,7 @@ export default function AdminMockSeats() {
         {canEdit && overview && (
           <div className="seats-actions">
             <button type="button" className="admin-tool-btn" onClick={() => setModal({ type: 'branches' })}>Filiallar</button>
-            <button type="button" className="admin-tool-btn" onClick={() => setModal({ type: 'message', session: view === 'seats' ? session : null })}>Xabar yuborish</button>
+            <button type="button" className="admin-tool-btn" onClick={() => setModal({ type: 'message' })}>Xabar yuborish</button>
             <button type="button" className="admin-tool-btn primary" onClick={() => setModal({ type: 'add' })}>+ Kun qo'shish</button>
           </div>
         )}
@@ -283,15 +284,18 @@ export default function AdminMockSeats() {
 
       {view === 'people' && (
         <section className="settings-card">
-          <input className="settings-input seats-search" type="search" placeholder="Ism, telefon, username yoki filial bo'yicha qidirish" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="seats-people-bar">
+            <input className="settings-input seats-search" type="search" placeholder="Ism, telefon, username yoki filial bo'yicha qidirish" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <button type="button" className="admin-tool-btn" disabled={!people.length} onClick={() => downloadPeople(people)}>Excel yuklab olish ({people.length})</button>
+          </div>
           <div className="seats-table-wrap">
             <table className="seats-table">
-              <thead><tr><th>F.I.O.</th><th>Yosh</th><th>Filial</th><th>Telefon</th><th>Username</th><th>Chat ID</th><th>Band qilgan joyi</th></tr></thead>
+              <thead><tr><th>F.I.O.</th><th>Tug'ilgan sana</th><th>Filial</th><th>Telefon</th><th>Username</th><th>Chat ID</th><th>Band qilgan joyi</th></tr></thead>
               <tbody>
                 {people.map((person) => (
                   <tr key={person.chat_id}>
                     <td><button type="button" className="seats-link" onClick={() => setModal({ type: 'person', person })}>{person.last_name} {person.first_name} {person.patronymic}</button></td>
-                    <td>{person.age}</td>
+                    <td>{birthLabel(person)}</td>
                     <td>{person.branch}</td>
                     <td>{person.phone}</td>
                     <td>{person.username ? `@${person.username}` : '—'}</td>
@@ -315,7 +319,7 @@ export default function AdminMockSeats() {
       )}
       {modal?.type === 'branches' && <BranchesModal branches={overview.branches} onClose={() => setModal(null)} onChanged={loadOverview} />}
       {modal?.type === 'message' && (
-        <MessageModal sessions={overview.sessions} session={modal.session} person={modal.person} onClose={() => setModal(null)} />
+        <MessageModal person={modal.person} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'person' && (
         <PersonModal

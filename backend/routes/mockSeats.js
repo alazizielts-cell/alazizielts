@@ -19,7 +19,7 @@ const route = (handler) => async (req, res) => {
 };
 const fail = (res, code, error) => res.status(code).json({ error });
 
-const PERSON_COLUMNS = `u.chat_id, u.username, u.first_name, u.last_name, u.patronymic, u.age, u.branch,
+const PERSON_COLUMNS = `u.chat_id, u.username, u.first_name, u.last_name, u.patronymic, u.birth_date, u.age, u.branch,
   u.phone, u.phone_extra, u.telegram_phone, u.registered_at`;
 
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
@@ -206,36 +206,51 @@ router.get('/attempt-matches/:attemptId', requireAdminAuth, route(async (req, re
     || nameKey(person.first_name, person.last_name) === name).slice(0, 5));
 }));
 
-// POST /messages { audience: 'session'|'date'|'all'|'person', target, text }
+// Registered people without a seat. Somebody whose exam has already passed is not in this group.
+async function unbookedPeople() {
+  const { rows } = await pool.query(`SELECT ${PERSON_COLUMNS} FROM bot_users u
+    WHERE u.registered_at IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM mock_bookings b WHERE b.chat_id = u.chat_id AND b.status = 'booked')
+    ORDER BY u.registered_at`);
+  return rows;
+}
+
+// GET /audience -> who a message can go to: exams that have not started yet, and people without a seat
+router.get('/audience', requireSuperAdmin, route(async (req, res) => {
+  const sessions = (await bookings.listSessions()).filter((session) => session.upcoming && session.booked);
+  res.json({ sessions, unbooked: (await unbookedPeople()).length });
+}));
+
+// POST /messages { session_ids: [1, 2], unbooked: false, text } or { chat_id, text }
 router.post('/messages', requireSuperAdmin, route(async (req, res) => {
   const text = String(req.body.text || '').trim();
-  const target = String(req.body.target || '');
   if (!text) return fail(res, 400, 'Xabar matnini yozing.');
   if (text.length > 3500) return fail(res, 400, 'Xabar juda uzun (3500 belgigacha).');
   if (!isConfigured()) return fail(res, 409, 'Telegram bot hali ulanmagan.');
 
-  let people = [];
-  let audience = '';
-  if (req.body.audience === 'session') {
-    const session = await bookings.getSession(Number(target));
-    if (!session) return fail(res, 404, 'Bu imtihon topilmadi.');
-    people = await sessionPeople(session.id);
-    audience = `${bookings.formatDate(session.exam_date)}, ${session.start_time}`;
-  } else if (req.body.audience === 'date' && isDate(target)) {
-    for (const session of (await bookings.listSessions()).filter((item) => item.exam_date === target)) {
-      people.push(...await sessionPeople(session.id));
-    }
-    audience = bookings.formatDate(target);
-  } else if (req.body.audience === 'all' || req.body.audience === 'person') {
-    if (/\{(sana|soat)\}/.test(text)) return fail(res, 400, "{sana} va {soat} faqat imtihon bo'yicha yuborilganda ishlaydi.");
-    const { rows } = await pool.query(`SELECT ${PERSON_COLUMNS} FROM bot_users u WHERE u.registered_at IS NOT NULL`);
-    people = req.body.audience === 'all' ? rows : rows.filter((person) => person.chat_id === target);
-    audience = req.body.audience === 'all' ? "Barcha ro'yxatdan o'tganlar" : people[0] ? `${people[0].last_name} ${people[0].first_name}` : '';
+  const people = [];
+  const labels = [];
+  if (req.body.chat_id) {
+    const { rows } = await pool.query(`SELECT ${PERSON_COLUMNS} FROM bot_users u WHERE u.registered_at IS NOT NULL AND u.chat_id = $1`, [String(req.body.chat_id)]);
+    people.push(...rows);
+    labels.push(...rows.map((person) => `${person.last_name} ${person.first_name}`));
   } else {
-    return fail(res, 400, 'Kimga yuborishni tanlang.');
+    const wanted = new Set(Array.isArray(req.body.session_ids) ? req.body.session_ids.map(Number) : []);
+    // Checked here again: an exam may have started while the window was open.
+    for (const session of (await bookings.listSessions()).filter((item) => wanted.has(item.id) && item.upcoming)) {
+      people.push(...await sessionPeople(session.id));
+      labels.push(`${bookings.formatDate(session.exam_date)}, ${session.start_time}`);
+    }
+    if (req.body.unbooked === true) {
+      people.push(...await unbookedPeople());
+      labels.push('Joy band qilmaganlar');
+    }
   }
-  if (!people.length) return fail(res, 400, "Bu ro'yxatda hali hech kim yo'q.");
-  const id = await startBroadcast({ audience, text, people, adminName: req.admin.username });
+  if (/\{(sana|soat)\}/.test(text) && people.some((person) => !person.exam_date)) {
+    return fail(res, 400, "{sana} va {soat} faqat joy band qilganlar uchun ishlaydi. Ularni matndan olib tashlang.");
+  }
+  if (!people.length) return fail(res, 400, "Tanlanganlar orasida xabar yuboradigan odam yo'q.");
+  const id = await startBroadcast({ audience: labels.join('; '), text, people, adminName: req.admin.username });
   res.status(202).json({ id, total: people.length });
 }));
 

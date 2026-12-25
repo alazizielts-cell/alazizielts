@@ -14,6 +14,7 @@ export default function AdminSettings() {
   const [examOpen, setExamOpen] = useState(null);
   const [savingExam, setSavingExam] = useState(false);
   const [users, setUsers] = useState([]);
+  const [fullAccess, setFullAccess] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState({ username: '', password: '', role: 'staff' });
@@ -42,6 +43,9 @@ export default function AdminSettings() {
     api.get('/admin/settings', { headers: authHeaders() })
       .then((res) => setExamOpen(res.data.exam_open))
       .catch((err) => handleAuthError(err, 'Could not load settings.'));
+    api.get('/admin/me', { headers: authHeaders() })
+      .then((res) => setFullAccess(res.data.full_access === true))
+      .catch((err) => handleAuthError(err, 'Could not load your account.'));
     loadUsers();
   }, []);
 
@@ -146,7 +150,7 @@ export default function AdminSettings() {
         <div className="settings-eyebrow">Admin accounts</div>
         <div className="settings-title">Who can log in</div>
         <div className="settings-text">
-          <b>Main admin</b> can do everything. <b>Viewer</b> only sees results, recovery codes, Writing texts and statistics, and cannot change, grade, release or delete anything.
+          <b>Main admin</b> runs the exams, results and certificates. <b>Viewer</b> only sees results, recovery codes, Writing texts and statistics, and cannot change, grade, release or delete anything.
         </div>
 
         <div className="settings-users">
@@ -166,43 +170,47 @@ export default function AdminSettings() {
                 <option value="super">Main admin</option>
                 <option value="staff">Viewer</option>
               </select>
-              <button type="button" className="admin-tool-btn" onClick={() => resetPassword(user)}>Change password</button>
+              {fullAccess && <button type="button" className="admin-tool-btn" onClick={() => resetPassword(user)}>Change password</button>}
               <button type="button" className="admin-tool-btn danger" onClick={() => deleteUser(user)} disabled={user.is_me}>Delete</button>
             </div>
           ))}
         </div>
 
-        <form className="settings-new-user" onSubmit={createUser}>
-          <div className="settings-subtitle">Add an account</div>
-          <div className="settings-form-row">
-            <input
-              className="settings-input"
-              placeholder="Username"
-              value={form.username}
-              onChange={(event) => setForm((f) => ({ ...f, username: event.target.value }))}
-              autoComplete="off"
-            />
-            <input
-              className="settings-input"
-              type="password"
-              placeholder="Password (min 8 characters)"
-              value={form.password}
-              onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))}
-              autoComplete="new-password"
-            />
-            <select className="admin-select" value={form.role} onChange={(event) => setForm((f) => ({ ...f, role: event.target.value }))}>
-              <option value="staff">Viewer</option>
-              <option value="super">Main admin</option>
-            </select>
-            <button type="submit" className="admin-tool-btn primary" disabled={creating || !form.username || form.password.length < 8}>
-              {creating ? 'Creating…' : 'Create account'}
-            </button>
-          </div>
-        </form>
-        <div className="settings-hint">The main admin from the server settings (ADMIN_USERNAME / ADMIN_PASSWORD) always stays a main admin; change its password there.</div>
+        {fullAccess && (
+          <>
+            <form className="settings-new-user" onSubmit={createUser}>
+              <div className="settings-subtitle">Add an account</div>
+              <div className="settings-form-row">
+                <input
+                  className="settings-input"
+                  placeholder="Username"
+                  value={form.username}
+                  onChange={(event) => setForm((f) => ({ ...f, username: event.target.value }))}
+                  autoComplete="off"
+                />
+                <input
+                  className="settings-input"
+                  type="password"
+                  placeholder="Password (min 8 characters)"
+                  value={form.password}
+                  onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))}
+                  autoComplete="new-password"
+                />
+                <select className="admin-select" value={form.role} onChange={(event) => setForm((f) => ({ ...f, role: event.target.value }))}>
+                  <option value="staff">Viewer</option>
+                  <option value="super">Main admin</option>
+                </select>
+                <button type="submit" className="admin-tool-btn primary" disabled={creating || !form.username || form.password.length < 8}>
+                  {creating ? 'Creating…' : 'Create account'}
+                </button>
+              </div>
+            </form>
+            <div className="settings-hint">The main admin from the server settings (ADMIN_USERNAME / ADMIN_PASSWORD) always stays a main admin; change its password there.</div>
+          </>
+        )}
       </section>
 
-      <CleanupCard onDone={(text) => { setMessage(text); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+      {fullAccess && <CleanupCard onDone={(text) => { setMessage(text); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
     </AdminLayout>
   );
 }

@@ -431,4 +431,4 @@ async function ensureResumeCodes() {
   }
 }
 
-module.exports = { pool, ensureSchema, db, databasePath, usePostgres, isProduction };
+module.exports = { pool, ensureSchema, ensureColumn, db, databasePath, usePostgres, isProduction };

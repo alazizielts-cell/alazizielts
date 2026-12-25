@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
 import { authHeaders } from '../api/adminRole';
+import { birthLabel } from '../api/mockDates';
 import BotPhoto from './BotPhoto';
 
 // Certificate photo from the Telegram bot: people with the same phone or name come first, search finds the rest.
@@ -37,7 +38,7 @@ export default function BotPhotoPicker({ attemptId, busy, onPick }) {
       )}
       {people?.map((person) => (
         <div key={person.chat_id} className="bot-photos-person">
-          <div>{person.last_name} {person.first_name} {person.patronymic}, {person.age}, {person.phone}</div>
+          <div>{person.last_name} {person.first_name} {person.patronymic}, {birthLabel(person)}, {person.phone}</div>
           <div className="bot-photos-list">
             {person.photos.map((id) => (
               <BotPhoto key={id} id={id} className={`bot-photo ${busy ? 'busy' : ''}`} title="Use this photo on the certificate" onClick={(photo) => !busy && onPick(photo.blob)} />

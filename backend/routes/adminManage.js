@@ -2,7 +2,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../db/database');
-const { requireAdminAuth, requireSuperAdmin } = require('../middleware/auth');
+const { requireAdminAuth, requireSuperAdmin, requireFullAccess } = require('../middleware/auth');
 const { isExamOpen, setSetting } = require('../db/settings');
 
 const router = express.Router();
@@ -10,7 +10,7 @@ const ROLES = ['super', 'staff'];
 
 // GET /api/admin/me -> who is logged in (every admin; the UI hides sections by role)
 router.get('/me', requireAdminAuth, (req, res) => {
-  res.json({ id: req.admin.id, username: req.admin.username, role: req.admin.role });
+  res.json({ id: req.admin.id, username: req.admin.username, role: req.admin.role, full_access: req.admin.fullAccess });
 });
 
 // GET /api/admin/settings -> current switches (every admin can see them)
@@ -52,7 +52,7 @@ function validUsername(value) {
 }
 
 // POST /api/admin/users { username, password, role } -> new account
-router.post('/users', requireSuperAdmin, async (req, res) => {
+router.post('/users', requireFullAccess, async (req, res) => {
   const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '');
   const role = ROLES.includes(req.body.role) ? req.body.role : 'staff';
@@ -72,6 +72,9 @@ router.post('/users', requireSuperAdmin, async (req, res) => {
 // PATCH /api/admin/users/:id { password?, role? } -> reset a password or change a role
 router.patch('/users/:id', requireSuperAdmin, async (req, res) => {
   const id = Number(req.params.id);
+  if (req.body.password !== undefined && !req.admin.fullAccess) {
+    return res.status(403).json({ error: 'Your account cannot change passwords.' });
+  }
   try {
     const { rows } = await pool.query('SELECT id, username, role FROM admins WHERE id = $1 AND COALESCE(hidden, 0) = 0', [id]);
     const target = rows[0];
@@ -128,7 +131,7 @@ async function cleanupCounts() {
 }
 
 // GET /api/admin/cleanup -> how much each target would delete
-router.get('/cleanup', requireSuperAdmin, async (req, res) => {
+router.get('/cleanup', requireFullAccess, async (req, res) => {
   try {
     res.json(await cleanupCounts());
   } catch (err) {
@@ -138,7 +141,7 @@ router.get('/cleanup', requireSuperAdmin, async (req, res) => {
 });
 
 // POST /api/admin/cleanup { targets: [...], confirm: 'TOZALASH' } -> cannot be undone
-router.post('/cleanup', requireSuperAdmin, async (req, res) => {
+router.post('/cleanup', requireFullAccess, async (req, res) => {
   const targets = Array.isArray(req.body.targets) ? [...new Set(req.body.targets)] : [];
   if (!targets.length || !targets.every((target) => Object.hasOwn(CLEANUP, target))) return res.status(400).json({ error: 'Nimani tozalashni tanlang.' });
   if (req.body.confirm !== CLEANUP_WORD) return res.status(400).json({ error: `Tasdiqlash uchun ${CLEANUP_WORD} deb yozing.` });

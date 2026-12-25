@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { authHeaders } from '../api/adminRole';
-import { dateLabel, today } from '../api/mockDates';
+import { birthLabel, dateLabel, today } from '../api/mockDates';
 import BotPhoto from './BotPhoto';
 
 const errorText = (err, fallback) => err.response?.data?.error || fallback;
@@ -137,21 +137,37 @@ Eslatib o'tamiz: {sana} kuni soat {soat} da IELTS mock imtihoningiz bor. Esingiz
 Test boshlanishidan 30 daqiqa oldin yetib keling.`;
 const GREETING = 'Assalomu alaykum, {ism}!\n\n';
 
-export function MessageModal({ sessions, session, person, onClose }) {
-  const [audience, setAudience] = useState(person ? 'person' : session ? 'session' : 'all');
-  const [text, setText] = useState(person || !session ? GREETING : REMINDER);
+export function MessageModal({ person, onClose }) {
+  const [audience, setAudience] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [unbooked, setUnbooked] = useState(false);
+  const [text, setText] = useState(person ? GREETING : REMINDER);
   const [error, setError] = useState('');
   const [job, setJob] = useState(null);
   const [starting, setStarting] = useState(false);
 
-  const sameDay = session ? sessions.filter((item) => item.exam_date === session.exam_date) : [];
-  const dayBooked = sameDay.reduce((sum, item) => sum + item.booked, 0);
-  const hasSlot = audience === 'session' || audience === 'date';
+  // Every exam that has not started yet is ticked from the start.
+  useEffect(() => {
+    if (person) return;
+    api.get('/admin/mock/audience', { headers: authHeaders() })
+      .then((res) => {
+        setAudience(res.data);
+        setSelected(res.data.sessions.map((session) => session.id));
+      })
+      .catch((err) => setError(errorText(err, "Ro'yxatni yuklab bo'lmadi.")));
+  }, [person]);
 
-  function changeAudience(value) {
-    setAudience(value);
-    // Swap the template only if the admin has not written their own text.
-    if (text === REMINDER || text === GREETING) setText(value === 'all' ? GREETING : REMINDER);
+  const sessions = audience?.sessions || [];
+  const allSelected = sessions.length > 0 && selected.length === sessions.length;
+  const total = person ? 1 : sessions.filter((session) => selected.includes(session.id)).reduce((sum, session) => sum + session.booked, 0)
+    + (unbooked ? audience.unbooked : 0);
+
+  const toggle = (id) => setSelected((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]));
+
+  function toggleUnbooked() {
+    // These people have no date, so swap the template unless the admin has written their own text.
+    if (text === REMINDER || text === GREETING) setText(unbooked ? REMINDER : GREETING);
+    setUnbooked(!unbooked);
   }
 
   useEffect(() => {
@@ -168,9 +184,9 @@ export function MessageModal({ sessions, session, person, onClose }) {
     event.preventDefault();
     setStarting(true);
     setError('');
-    const target = audience === 'person' ? person.chat_id : audience === 'session' ? session.id : audience === 'date' ? session.exam_date : '';
+    const target = person ? { chat_id: person.chat_id } : { session_ids: selected, unbooked };
     try {
-      const res = await api.post('/admin/mock/messages', { audience, target, text }, { headers: authHeaders() });
+      const res = await api.post('/admin/mock/messages', { ...target, text }, { headers: authHeaders() });
       setJob({ id: res.data.id, total: res.data.total, sent: 0, failed_names: [], status: 'sending' });
     } catch (err) {
       setError(errorText(err, "Xabarni yuborib bo'lmadi."));
@@ -198,28 +214,49 @@ export function MessageModal({ sessions, session, person, onClose }) {
   return (
     <Modal title="Xabar yuborish" onClose={onClose}>
       <form onSubmit={submit} className="seats-form">
-        <label>
-          <span>Kimga</span>
-          {person ? <b>{person.last_name} {person.first_name}</b> : (
-            <select className="admin-select" value={audience} onChange={(event) => changeAudience(event.target.value)}>
-              {session && <option value="session">{dateLabel(session.exam_date)}, soat {session.start_time} ({session.booked} kishi)</option>}
-              {session && sameDay.length > 1 && <option value="date">{dateLabel(session.exam_date)}, hamma soatlar ({dayBooked} kishi)</option>}
-              <option value="all">Botdan ro'yxatdan o'tganlarning hammasi</option>
-            </select>
+        <div>
+          <span className="seats-label">Kimga</span>
+          {person && <b>{person.last_name} {person.first_name}</b>}
+          {audience && (
+            <div className="cleanup-list seats-audience">
+              {sessions.length > 1 && (
+                <label className="cleanup-item">
+                  <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : sessions.map((session) => session.id))} />
+                  <span><b>Hamma kunlar va soatlar</b></span>
+                  <em>{sessions.reduce((sum, session) => sum + session.booked, 0)} kishi</em>
+                </label>
+              )}
+              {sessions.map((session) => (
+                <label key={session.id} className="cleanup-item">
+                  <input type="checkbox" checked={selected.includes(session.id)} onChange={() => toggle(session.id)} />
+                  <span>{dateLabel(session.exam_date)}, soat {session.start_time}</span>
+                  <em>{session.booked} kishi</em>
+                </label>
+              ))}
+              {!sessions.length && <p className="seats-hint seats-audience-empty">Oldinda turgan imtihonlarga hali hech kim yozilmagan.</p>}
+              {audience.unbooked > 0 && (
+                <label className="cleanup-item">
+                  <input type="checkbox" checked={unbooked} onChange={toggleUnbooked} />
+                  <span>Ro'yxatdan o'tgan, lekin hali joy band qilmaganlar</span>
+                  <em>{audience.unbooked} kishi</em>
+                </label>
+              )}
+            </div>
           )}
-        </label>
+          {!person && <p className="seats-hint">Imtihoni o'tib ketganlarga xabar bormaydi.</p>}
+        </div>
         <label>
           <span>Xabar matni</span>
           <textarea className="settings-input seats-textarea" rows={9} maxLength={3500} value={text} onChange={(event) => setText(event.target.value)} />
         </label>
         <p className="seats-hint">
-          {hasSlot
+          {!person && !unbooked
             ? "{ism}, {sana} va {soat} o'rniga har bir odamning o'z ma'lumoti qo'yiladi."
             : "{ism} o'rniga odamning ismi qo'yiladi."}
         </p>
         {error && <div className="error-text">{error}</div>}
-        <button type="submit" className="admin-tool-btn primary" disabled={starting || !text.trim()}>
-          {starting ? 'Yuborilmoqda…' : 'Telegram orqali yuborish'}
+        <button type="submit" className="admin-tool-btn primary" disabled={starting || !text.trim() || !total}>
+          {starting ? 'Yuborilmoqda…' : `Telegram orqali yuborish${person ? '' : ` (${total} kishi)`}`}
         </button>
       </form>
     </Modal>
@@ -243,7 +280,7 @@ export function PersonModal({ person, canEdit, onClose, onMessage, onFreeSeat, o
   }
 
   const rows = [
-    ['Yosh', person.age],
+    ["Tug'ilgan sana", birthLabel(person)],
     ['Filial', person.branch],
     ["O'z raqami", <a href={`tel:${person.phone}`}>{person.phone}</a>],
     ["Qo'shimcha raqam", <a href={`tel:${person.phone_extra}`}>{person.phone_extra}</a>],

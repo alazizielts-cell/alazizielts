@@ -24,10 +24,10 @@ function requireAdminAuth(req, res, next) {
   }
   // Look the account up every time, so a deleted staff account or a changed role takes effect at once.
   const { pool } = require('../db/database');
-  pool.query('SELECT id, username, role FROM admins WHERE id = $1', [payload.id])
+  pool.query('SELECT id, username, role, hidden FROM admins WHERE id = $1', [payload.id])
     .then(({ rows }) => {
       if (!rows[0]) return res.status(401).json({ error: 'This admin account no longer exists. Please log in again.' });
-      req.admin = { id: rows[0].id, username: rows[0].username, role: rows[0].role || 'super' };
+      req.admin = { id: rows[0].id, username: rows[0].username, role: rows[0].role || 'super', fullAccess: Number(rows[0].hidden) === 1 };
       next();
     })
     .catch((err) => {
@@ -46,6 +46,16 @@ function requireSuperAdmin(req, res, next) {
   });
 }
 
+// Creating accounts, changing passwords and bulk cleanup are off for the main admins listed in the panel.
+function requireFullAccess(req, res, next) {
+  requireSuperAdmin(req, res, () => {
+    if (!req.admin.fullAccess) {
+      return res.status(403).json({ error: 'Your account cannot do this.' });
+    }
+    next();
+  });
+}
+
 function hashAttemptToken(token) {
   return crypto.createHash('sha256').update(String(token || '')).digest('hex');
 }
@@ -57,4 +67,4 @@ function tokenMatches(token, expectedHash) {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
-module.exports = { requireAdminAuth, requireSuperAdmin, JWT_SECRET, hashAttemptToken, tokenMatches };
+module.exports = { requireAdminAuth, requireSuperAdmin, requireFullAccess, JWT_SECRET, hashAttemptToken, tokenMatches };
